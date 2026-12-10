@@ -1,0 +1,2 @@
+# Keep hashes embedded in the frozen catalog stable across checkouts.
+* -text

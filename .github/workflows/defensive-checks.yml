@@ -1,0 +1,48 @@
+name: Defensive checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  required:
+    name: required
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+      - name: Install pinned test and scanner tools
+        run: python -m pip install --disable-pip-version-check -r requirements-detector.txt -r requirements-ci.txt pip-audit==2.10.1 semgrep==1.173.0 detect-secrets==1.5.0
+      - name: Verify the frozen catalog
+        run: python -B scripts/verify_catalog.py --self-check
+      - name: Run lifecycle and onboarding regressions
+        run: python -B scripts/run_assessment_regressions.py
+      - name: Audit Python dependencies and write CycloneDX SBOM
+        run: python -m pip_audit -r requirements-detector.txt --format cyclonedx-json --output "$RUNNER_TEMP/dependencies.cdx.json"
+      - name: Run redacted static and secret scans
+        env:
+          PURPLE_TEAM_CI_ROOT: ${{ github.workspace }}
+          PULL_REQUEST_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/purpleteam-checks"
+          python -B templates/secure-ci/ci/security_ci.py semgrep --output "$RUNNER_TEMP/purpleteam-checks/semgrep.json"
+          python -B templates/secure-ci/ci/security_ci.py secrets --output "$RUNNER_TEMP/purpleteam-checks/secrets.json"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: defensive-checks-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/dependencies.cdx.json
+            ${{ runner.temp }}/purpleteam-checks/*.json
+          if-no-files-found: warn
+          retention-days: 14
