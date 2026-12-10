@@ -4,7 +4,13 @@ Use PurpleTeamWeb to run defensive checks on your own Docker Compose app. It ins
 
 See the [capstone evaluation](docs/evaluation.md), [support matrix](docs/support-matrix.md), and [MIT License](LICENSE).
 
-If you are working with a coding agent, give it the path to your app checkout and ask it to follow the [defensive workflow in AGENTS.md](AGENTS.md). The guide covers source review, security CI, findings, detector verification, and rollback.
+## Start with a coding agent
+
+Give the agent the path to your app checkout and the [PurpleTeamWeb repository](https://github.com/ThiagoMicki1/PurpleTeamWeb-Public). You can start with this prompt.
+
+> Use PurpleTeamWeb on my app at `<app checkout path>`. Clone the kit separately and follow `AGENTS.md` from the isolated review through live monitoring and eligible gate retirement. At each step, tell me what you verified and ask for the exact input or approval you need.
+
+The [agent walkthrough](AGENTS.md) tells the agent when to ask for app details, deployment decisions, and independent evidence. Use the [approval record reference](docs/approval-records.md) for the required files and fields.
 
 For an owner-approved deployment behind an existing TLS ingress, use the separate [live Compose runbook](docs/live-rollout.md). It covers monitor-only routing, approval-bound temporary blocking, and retirement after verifying the deployed fix.
 

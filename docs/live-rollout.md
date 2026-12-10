@@ -2,11 +2,15 @@
 
 Use this profile after completing the [isolated app checks](../README.md#install-and-verify). It adds a loopback HTTP proxy on the same Docker host as your existing TLS ingress. The first supported topology is one Compose app container, one dedicated internal origin bridge, and one shared SQL injection and XSS detector. Each monitored route is an exact GET path with one owner-approved query field. Other requests keep their original method, URI, and body and go straight to the app.
 
+For an agent-led setup, follow the [agent walkthrough](../AGENTS.md). The [approval record reference](approval-records.md) contains copyable JSON for gate activation and retirement.
+
 ## Prepare the origin and approve routing
 
 1. Keep the app on its normal dependency networks. Connect its app service to a dedicated Docker bridge created with `docker network create --internal purpleteam-origin`. Add it as an external network in the app's Compose configuration and assign the app service the alias `purple-origin`. Remove app port publication from the approved deployment configuration. Keep TLS and the external hostname on the existing ingress.
 2. Build the app from its reviewed commit with the OCI image label `org.opencontainers.image.revision` set to the full Git commit. Record the exact image ID approved for release. Identify the stable Compose container name and the existing ordinary health route. The installer verifies that the origin is running on the approved bridge, that its alias is unique there, and that its container publishes no ports. Verify all other origin access paths in the actual deployment.
 3. Have the independent verifier generate a random key of at least 32 bytes. Provision the same key privately to the verifier and the operator. Record its SHA-256 in the routing configuration. Store the key and evidence outside the clone and outside the proxy's mounted state directory.
+
+If the ingress currently uses the app's published port, agree on a fallback that still works after that port is removed, or schedule an owner-approved interruption. The app must be running without published ports before `rollout configure` will accept it.
 
 Create a routing record such as `routing.json`. Substitute the app's actual identity and owner-reviewed route.
 
