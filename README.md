@@ -6,7 +6,7 @@ PurpleTeamWeb helps you review your own Docker Compose app in an isolated lab, t
 
 Give the agent the path to your app and this repository. Use this prompt to work through the setup together.
 
-> Set up PurpleTeamWeb for my app at `<path to my app>`. Clone the kit beside my app and follow `AGENTS.md`. Help me configure all five gate types where my app supports them. At each step, show what you verified and ask for the specific information or approval you still need.
+> Set up PurpleTeamWeb for my app at `<path to my app>`. Clone the kit beside my app and follow `AGENTS.md`. Help me set up secure CI and configure all five gate types where my app supports them. At each step, show what you verified and ask for the specific information or approval you still need.
 
 [Agent walkthrough](AGENTS.md)
 
@@ -20,6 +20,16 @@ kit="$(cd PurpleTeamWeb-Public && pwd)"
 ```
 
 If you have already cloned the kit, keep using that checkout for the build and install commands. [Build the lab runtime](docs/local-setup.md#get-the-installer-and-runtime)
+
+## Set up secure CI
+
+Run your app's defensive tests, source and secret scans, and isolated Compose checks on pull requests. Use the managed installer when discovery produces an installable plan. You can also adapt the checks to your app's test command and existing workflow.
+
+- **Provide** the GitHub repository, default branch, build and test commands, isolated Compose files, and someone who can edit repository rules.
+- **Approve** the workflow changes, test and scan scope, and the check that should block merging.
+- **Configure in GitHub** which Actions may run and require the aggregate check on the protected branches. Verify it on a pull request before relying on it.
+
+[Secure CI commands and GitHub checklist](docs/secure-ci.md)
 
 ## What works today
 
