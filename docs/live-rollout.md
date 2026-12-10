@@ -14,7 +14,7 @@ If you're working with a coding agent, give it the [walkthrough](../AGENTS.md). 
 
 If the ingress currently uses the app's published port, agree on a fallback that still works after that port is removed, or schedule an owner-approved interruption. The app must be running without published ports before `rollout configure` will accept it.
 
-Create a routing record such as `routing.json`. Substitute the app's actual identity and owner-reviewed route. Set `category` to `sqli`, `xss`, `os_command_injection`, or `path_traversal`. The live proxy covers one query field per exact GET route. Use the isolated lab to check other kinds of inputs.
+Create a routing record such as `routing.json`. Replace the example app identity, paths, fields, and limits with the values reviewed by the owner. The example enrolls four HTTP profiles and uses the bundled DDoS collector. Choose one detector and query field per exact GET route. Remove entries that have no matching route on your app. Omit `collector` if you use a trusted external feed, or omit `ddos` if you're setting up only the HTTP profiles. Use the isolated lab to check other kinds of inputs. [DDoS requirements](live-ddos.md#what-you-need-to-provide)
 
 ```json
 {
@@ -24,12 +24,22 @@ Create a routing record such as `routing.json`. Substitute the app's actual iden
   "origin_port": 3000,
   "evidence_key_sha256": "<SHA-256 of the trusted verifier key>",
   "routes": [
-    {"id": "product-search", "path": "/search", "field": "q", "category": "sqli", "max_bytes": 256}
-  ]
+    {"id": "product-search", "path": "/search", "field": "q", "category": "sqli", "max_bytes": 256},
+    {"id": "preview-title", "path": "/preview", "field": "title", "category": "xss", "max_bytes": 256},
+    {"id": "job-lookup", "path": "/jobs/lookup", "field": "name", "category": "os_command_injection", "max_bytes": 128},
+    {"id": "download-file", "path": "/downloads", "field": "file", "category": "path_traversal", "max_bytes": 128}
+  ],
+  "ddos": {
+    "path": "/catalog",
+    "service_id": "store-ingress-flow",
+    "telemetry_key_sha256": "<SHA-256 of the separate telemetry key>",
+    "requests_per_second": 50,
+    "collector": {"interface": "eth0", "destination_ipv4": "192.0.2.80"}
+  }
 }
 ```
 
-Give the owner the configuration and its SHA-256 hash to review. On the Docker host, choose a state directory outside both repositories. Let the operator write there and let the NGINX worker read it. Run these commands from the kit root with the approved settings.
+Give the owner the configuration and its SHA-256 hash to review. On the Docker host, choose a state directory outside both repositories. Let the operator write there and let the NGINX worker read it. Run these commands from the kit root with the approved settings. If your routing includes DDoS, run the steps through the environment exports, then use the `live` helper and startup commands from the DDoS guide. That helper includes the flow receiver and, when applicable, the collector. [DDoS Compose startup](live-ddos.md#approve-and-start-monitoring)
 
 ```bash
 kit="$PWD"

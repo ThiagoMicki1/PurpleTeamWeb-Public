@@ -51,7 +51,7 @@ Add `--ids-input-profiles input-profiles.json` to the lab plan before asking the
 
 ## Live routing approval
 
-The agent prepares the routing file and gives its SHA-256 hash to the owner. The file identifies the app, its stable container name and internal network, the app port, the verifier key's hash, and the approved routes. Give each live route a unique lowercase profile ID, an exact GET path other than `/`, one query field, `sqli` or `xss`, and a byte limit from 1 to 2,048. [Routing file example](live-rollout.md#prepare-the-origin-and-approve-routing)
+The agent prepares the routing file and gives its SHA-256 hash to the owner. The file identifies the app, its stable container name and internal network, the app port, the verifier key's hash, and the approved routes. Give each HTTP profile a unique lowercase ID, a distinct exact GET path other than `/`, one query field, a byte limit from 1 to 2,048, and one category from `sqli`, `xss`, `os_command_injection`, and `path_traversal`. Include the DDoS object in the same file before approving its hash if you plan to use that gate. [Routing file example](live-rollout.md#prepare-the-origin-and-approve-routing)
 
 The owner reviews the origin and proxy changes and supplies their operator ID and the approved file digest for `rollout configure`. An operator ID is a single identifier such as `alex-ops`. The owner separately approves the actual ingress cutover, pilot window, budgets and fallback. The signing key stays with the independent verifier and authorized operator. Give the agent its local path only when it needs to run a verification command.
 
@@ -87,7 +87,7 @@ The verifier [signs the exact bytes](live-rollout.md#approve-one-temporary-gate)
 
 ### Owner supplies `approval.json`
 
-Use the finding, profile, and test IDs from the signed pilot. Put the SHA-256 hash of `pilot.json` in `pilot_sha256`. If the detector goes down, `deny` returns HTTP 503 for requests the gate would score. `forward` lets those requests reach the app. Set `expires_at` to a UTC Unix timestamp up to 600 seconds after activation. Get approval again if the terms change or the gate needs to run longer.
+Use the finding, profile, and test IDs from the signed pilot. Put the SHA-256 hash of `pilot.json` in `pilot_sha256`. For an HTTP gate, `deny` returns HTTP 503 during a detector outage for requests the gate would score. `forward` lets those requests reach the app. For the DDoS gate, use `forward`. Set `expires_at` to a UTC Unix timestamp up to 600 seconds after activation. Get approval again if the terms change or the gate needs to run longer.
 
 ```json
 {

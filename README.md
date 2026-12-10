@@ -1,33 +1,45 @@
 # PurpleTeamWeb
 
-PurpleTeamWeb helps you review the security of your own Docker Compose app. You start with an isolated copy, see the files the kit proposes adding, and decide what to approve. You can stop at the lab or continue to live monitoring behind your existing HTTPS entry point.
+PurpleTeamWeb helps you review your own Docker Compose app in an isolated lab, then monitor selected routes behind your existing HTTPS entry point. A *gate* is a temporary control the app owner approves for a confirmed finding. The kit checks the deployed fix before retiring the gate.
 
 ## Start with a coding agent
 
-Give the agent the path to your app and a link to this repository. Use this prompt if you want it to guide the setup.
+Give the agent the path to your app and this repository. Use this prompt to work through the setup together.
 
-> Use PurpleTeamWeb on my app at `<path to my app>`. Clone the kit separately and follow `AGENTS.md`. Show me what you verified at each step, then ask for the information or approval you need to continue.
+> Set up PurpleTeamWeb for my app at `<path to my app>`. Clone the kit beside my app and follow `AGENTS.md`. Help me configure all five gate types where my app supports them. At each step, show what you verified and ask for the specific information or approval you still need.
 
-The [agent walkthrough](AGENTS.md) goes from the first checkout through gate retirement. The [owner and verifier records](docs/approval-records.md) show which files to prepare, who signs them, and where to get each value.
+[Agent walkthrough](AGENTS.md)
 
 ## Install and verify
 
-Use Git, Python 3.12, Docker Compose v2, and Docker Engine 28 or later with Linux containers. The detector builds for Linux x86-64. You can clone and build the kit with public access to GitHub and the dependencies.
+Use Git, Python 3.12, Docker Compose v2, and Docker Engine 28 or later with Linux containers. The detector builds for Linux x86-64. Run the setup commands in Bash and clone the kit beside your app checkout.
 
-1. [Set up the isolated lab](docs/local-setup.md) for your app. Review the install plan before applying it, then run your app's checks using disposable configuration and test data.
-2. [Set up live monitoring](docs/live-rollout.md) when you're ready to move beyond the lab. Approve the exact routing change and measure how it behaves with ordinary traffic. The intrusion detection system (IDS) records alerts while traffic continues to flow.
-3. [Approve a temporary block](docs/live-rollout.md#approve-one-temporary-gate) for one confirmed finding if the monitored route qualifies. PurpleTeamWeb calls this rule a *gate*. You choose what happens if the detector goes down. The approval lasts up to ten minutes.
-4. [Retire the gate](docs/live-rollout.md#retest-deploy-and-retire-one-finding) after an independent retest passes on the fixed image. The toolkit checks that the image tested is the one Docker is running.
+```bash
+git clone https://github.com/ThiagoMicki1/PurpleTeamWeb-Public.git
+kit="$(cd PurpleTeamWeb-Public && pwd)"
+```
+
+If you have already cloned the kit, keep using that checkout for the build and install commands. [Build the lab runtime](docs/local-setup.md#get-the-installer-and-runtime)
 
 ## What works today
 
-- The lab runs checks on compatible HTTP apps built with Docker Compose. The supported Express and Django profiles can also get GitHub Actions templates for defensive checks.
-- The live proxy watches one app container behind an existing HTTPS entry point. It scores selected query fields on GET routes for SQL injection, cross-site scripting (XSS), command injection, and path traversal. Each app needs its own pilot before a gate can be approved.
-- The separate [DDoS lab](docs/ddos-lab.md) lets you try the flow model before connecting an app.
-- A scanner match or IDS alert gives you something to investigate. Confirm a finding with the app's source and a test of the behavior you expect to protect.
+| Gate type | Where it applies |
+| --- | --- |
+| SQL injection, cross-site scripting (XSS), command injection, and path traversal | One approved query field on an exact `GET` route. Choose one of these detectors per route. To configure all four, enroll four distinct routes with relevant inputs. |
+| DDoS | One exact path across HTTP methods. The proxy limits requests only while the gate has a current approval and a fresh signed flow alert. |
 
-## Set up DDoS protection
+For DDoS, the bundled collector uses a native Linux Docker host, the app's dedicated IPv4 ingress address, and the interface that receives that traffic. Shared ingress, IPv6-only setups, and Docker Desktop need an external signed feed. The gate limits requests that reach the proxy. Network saturation upstream needs provider-level protection. [DDoS setup](docs/live-ddos.md)
 
-Protect one app path with a temporary request limit. The bundled collector runs on native Linux Docker hosts. Give it the app's dedicated IPv4 ingress address, the interface that receives that traffic, and a separate signing key. Set the request cap from what your app can handle. Approve the routing, the collector's packet-capture permission, the limit, and the pilot window. The verifier checks the collector and the limit during the pilot. Then the owner approves a gate that expires within ten minutes. The gate limits traffic that reaches the proxy. Use your network provider's upstream protection for traffic that can saturate the connection. [Live DDoS setup and approvals](docs/live-ddos.md)
+## Setup and approval checklist
 
-See the [support matrix](docs/support-matrix.md) for scope, the [capstone evaluation](docs/evaluation.md) for results, and [model sources and licenses](docs/artifact-rights.md) for attribution. The project code and documentation use the [MIT License](LICENSE).
+| Step | What you provide | What you approve |
+| --- | --- | --- |
+| 1. Review your app in the lab | App checkout, Compose file, image or build instructions, launch status, disposable settings and data, and your usual defensive tests and healthy responses | The app scope, the exact install plan and file changes, and any optional lab input profiles |
+| 2. Prepare live monitoring | Docker host, running container and port, image ID and Git revision, HTTPS hostname and entry point, health path, fallback, independent verifier and key hash, and actual values for the HTTP and DDoS profiles | The routing file's SHA-256, origin and proxy changes, and a fallback or maintenance window if changing the origin interrupts traffic |
+| 3. Set up telemetry and pilot | For DDoS, the collector interface and dedicated IPv4 address or trusted external feed, a separate telemetry key, and a request cap based on measured app capacity. For every profile, ordinary traffic, labeled evidence, and the verifier's signed results | The collector's host-network access and packet-capture permission if you use it. Approve the ingress switch and pilot scope, duration, and acceptable effects on ordinary traffic. |
+| 4. Enable one gate at a time | One confirmed open finding, its profile and defensive test IDs, the signed `pilot.json` and signature, and the report it refers to | A separate approval for that finding, including the exact pilot hash, outage behavior, and an expiry up to ten minutes away. DDoS uses `forward` if telemetry is unavailable. |
+| 5. Verify the fix and retire | The fixed image ID and Git revision, reviewed release evidence, and the verifier's signed retest covering the defensive, ordinary-use, and health checks with the gate suspended | The suspension and deployment window, including the fallback. Reconcile the running image before retiring the gate. |
+
+Start with the [isolated lab](docs/local-setup.md#inspect-and-plan-for-your-own-app). Prepare one complete [live routing file](docs/live-rollout.md#prepare-the-origin-and-approve-routing), including the [DDoS profile and collector](docs/live-ddos.md#approve-and-start-monitoring), before approving its hash. Use the [approval record examples](docs/approval-records.md) to authorize individual gates, and follow the [retirement commands](docs/live-rollout.md#retest-deploy-and-retire-one-finding) after deploying a fix. Keep profiles in monitor mode while the evidence or approval is missing.
+
+See the [support matrix](docs/support-matrix.md), [capstone evaluation](docs/evaluation.md), and [model sources and licenses](docs/artifact-rights.md). The project code and documentation use the [MIT License](LICENSE).
