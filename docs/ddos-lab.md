@@ -1,6 +1,6 @@
 # Run the DDoS flow lab
 
-This lab scores synthetic summaries of network traffic and sends ordinary requests to a disposable recorder. It needs no app checkout or traffic generator. For live DDoS protection, the app owner needs a trusted traffic-summary feed, an upstream mitigation service, and a pilot that measures how the mitigation affects ordinary traffic. The bundled flow model has only been evaluated on synthetic summaries.
+This lab scores synthetic summaries of network traffic and sends ordinary requests to a disposable recorder. It needs no app checkout or traffic generator. To rate-limit a real app path, follow the [live DDoS setup](live-ddos.md). The bundled flow model has only been evaluated on synthetic summaries.
 
 From the repository root, run these commands in Bash with Python 3.12 and Docker running Linux containers. Leave the proxy and monitor ports bound to localhost.
 

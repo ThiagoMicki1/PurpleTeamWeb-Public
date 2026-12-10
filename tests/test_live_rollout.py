@@ -90,6 +90,36 @@ class LiveRolloutTests(unittest.TestCase):
         self.assertEqual(gate["mode"], "retired")
         self.assertEqual(self.state["gates"]["search"]["mode"], "active")
 
+    def test_ddos_approval_requires_a_separate_verified_feed_and_forward_on_outage(self):
+        config = {
+            "app_id": "store", "origin_container": "store-web", "origin_network": "store-origin",
+            "origin_port": 8000, "evidence_key_sha256": "2" * 64, "routes": [],
+            "ddos": {"path": "/search", "service_id": "edge-flow", "requests_per_second": 20,
+                     "telemetry_key_sha256": "4" * 64},
+        }
+        self.state["config"] = live.validate_config(config)
+        self.state["model_versions"] = {"ddos": "flow-1"}
+        with self.assertRaisesRegex(ValueError, "separate telemetry key"):
+            live.validate_config(config | {"ddos": config["ddos"] | {"telemetry_key_sha256": "2" * 64}})
+        pilot = self.evidence(self.old, model_version="flow-1", kind="pilot", finding_state="open",
+                              ordinary_traffic_pilot_passed=True, route_labels_reviewed=True,
+                              eligibility_passed=True, measurements_sha256="4" * 64,
+                              profile_id="ddos", finding_id="PT-OVERLOAD", test_id="bounded-work",
+                              telemetry_verified=True, rate_limit_verified=True)
+        approval = {key: pilot[key] for key in ("finding_id", "profile_id", "test_id")} | {
+            "approved_by": "owner", "outage": "forward", "expires_at": self.now + 300,
+            "pilot_sha256": "5" * 64,
+        }
+        for field in ("telemetry_verified", "rate_limit_verified"):
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, "DDoS needs"):
+                live.activate(self.state, approval, "approval", pilot | {field: False}, "5"*64,
+                              self.old, self.now)
+        with self.assertRaisesRegex(ValueError, "DDoS needs"):
+            live.activate(self.state, approval | {"outage": "deny"}, "approval", pilot, "5"*64,
+                          self.old, self.now)
+        live.activate(self.state, approval, "approval", pilot, "5"*64, self.old, self.now)
+        self.assertEqual(self.state["gates"]["ddos"]["mode"], "active")
+
     def test_evidence_signature_uses_the_preapproved_key_and_exact_bytes(self):
         with tempfile.TemporaryDirectory() as path:
             record, signature, key = (Path(path) / filename for filename in ("record", "signature", "key"))

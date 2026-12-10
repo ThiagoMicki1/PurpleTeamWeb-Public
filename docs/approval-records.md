@@ -57,6 +57,8 @@ The owner reviews the origin and proxy changes and supplies their operator ID an
 
 ## Gate activation
 
+For `profile_id` set to `ddos`, include `telemetry_verified` and `rate_limit_verified` as `true` in the signed pilot. Set `outage` to `forward` in the owner approval. The [DDoS setup guide](live-ddos.md#approve-suspend-and-retire) explains what the verifier checks.
+
 ### Independent verifier provides `pilot.json` and `pilot.sig`
 
 Get the running image and revision from `rollout status`. The verifier reviews the open finding, the pilot, and the labeled test results for that route. Put the report's SHA-256 hash in `measurements_sha256`. Give the record an `issued_at` timestamp in UTC Unix seconds, at most 24 hours old.

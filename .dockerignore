@@ -21,6 +21,7 @@
 !lab/protection/ids.py
 !lab/protection/input_profiles.py
 !lab/protection/ddos_flow.py
+!lab/protection/live_flow.py
 !lab/ddos_flow/
 !lab/ddos_flow/proxy.py
 !lab/ddos_flow/demo.py

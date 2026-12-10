@@ -50,7 +50,8 @@ def sign_summary(event, secret):
     return body, hmac.new(secret, body, hashlib.sha256).hexdigest()
 
 
-def validate_signed_summary(body, signature, secret, app_id, environment, now=None):
+def validate_signed_summary(body, signature, secret, app_id, environment, now=None, *,
+                            service_id=SERVICE_ID, route=ROUTE, binding=None):
     if not secret or len(secret) < 32:
         raise ValueError("Flow-summary signing is not configured")
     expected = hmac.new(secret, body, hashlib.sha256).hexdigest()
@@ -60,11 +61,13 @@ def validate_signed_summary(body, signature, secret, app_id, environment, now=No
         event = json.loads(body)
     except (json.JSONDecodeError, UnicodeDecodeError) as error:
         raise ValueError("Invalid flow-summary JSON") from error
-    if not isinstance(event, dict) or set(event) != EVENT_FIELDS:
+    binding = {} if binding is None else binding
+    if not isinstance(event, dict) or set(event) != EVENT_FIELDS | binding.keys():
         raise ValueError("Invalid flow-summary schema")
     if (event.get("schema_version") != 1 or event.get("app_id") != app_id
-            or event.get("environment") != environment or event.get("service_id") != SERVICE_ID
-            or event.get("route") != ROUTE or event.get("window_seconds") != 10
+            or event.get("environment") != environment or event.get("service_id") != service_id
+            or event.get("route") != route or event.get("window_seconds") != 10
+            or any(event.get(field) != value for field, value in binding.items())
             or not isinstance(event.get("window_id"), str)
             or not WINDOW_ID.fullmatch(event["window_id"])):
         raise ValueError("Flow-summary scope mismatch")
@@ -75,8 +78,9 @@ def validate_signed_summary(body, signature, secret, app_id, environment, now=No
     if issued.tzinfo is None:
         raise ValueError("Flow-summary issue time must include a timezone")
     current = now or datetime.now(timezone.utc)
-    if abs((current - issued.astimezone(timezone.utc)).total_seconds()) > 120:
-        raise ValueError("Stale flow summary")
+    age = (current - issued.astimezone(timezone.utc)).total_seconds()
+    if (binding and not 0 <= age < 20) or (not binding and abs(age) > 120):
+        raise ValueError("Stale or future-dated flow summary")
     project(event["summary"])
     return event
 

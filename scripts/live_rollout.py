@@ -21,6 +21,8 @@ NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,63}")
 DIGEST = re.compile(r"[0-9a-f]{64}")
 REVISION = re.compile(r"[0-9a-f]{40}")
 MAX_GATE_SECONDS = 600
+DDOS_PROFILE = "ddos"
+DDOS_BUNDLE = "flow.ddos-attempt-02"
 LIVE_MODEL_BUNDLES = {
     "sqli": "http.shared",
     "xss": "http.shared",
@@ -102,22 +104,41 @@ def validate_config(config):
     require(digest_matches(config.get("evidence_key_sha256")), "Approve the verifier key digest")
     port = config["origin_port"]
     require(type(port) is int and 1 <= port <= 65535, "Invalid origin port")
-    require(isinstance(config["routes"], list) and 1 <= len(config["routes"]) <= 20,
-            "Approve between one and twenty monitored GET routes")
+    ddos = config.get("ddos")
+    routes = config["routes"]
+    require(isinstance(routes, list) and len(routes) <= 20 and (routes or ddos is not None),
+            "Approve at least one HTTP or DDoS route and at most twenty HTTP profiles")
     profiles = parse_config(json.dumps({"schema_version": 1, "profiles": [{
         "id": entry["id"], "route": entry["path"], "field": entry["field"],
         "detector": entry["category"], "method": "GET", "input_type": "query",
         "max_bytes": entry["max_bytes"],
-    } for entry in config["routes"]]}))
+    } for entry in routes]})) if routes else []
     require(all(row["detector"] in LIVE_MODEL_BUNDLES for row in profiles),
             "Unsupported live detector category")
     require(not any(row["field"] in ("constructor", "__proto__", "prototype") for row in profiles),
             "Invalid query field")
-    return {key: config[key] for key in
-            ("app_id", "origin_container", "origin_network", "origin_port", "evidence_key_sha256")} | {
+    approved = {key: config[key] for key in
+                ("app_id", "origin_container", "origin_network", "origin_port", "evidence_key_sha256")} | {
         "routes": [{"id": row["id"], "path": row["route"], "field": row["field"],
                     "category": row["detector"], "max_bytes": row["max_bytes"]} for row in profiles]
     }
+    if ddos is not None:
+        require(isinstance(ddos, dict) and set(ddos) == {
+            "path", "service_id", "telemetry_key_sha256", "requests_per_second",
+        }, "Supply a DDoS path, service ID, telemetry key digest and request limit")
+        path = ddos["path"]
+        require(isinstance(path, str) and len(path) <= 256
+                and re.fullmatch(r"/(?:[A-Za-z0-9._~-]+(?:/[A-Za-z0-9._~-]+)*)?", path)
+                and not {".", ".."}.intersection(path.split("/")), "Invalid DDoS route path")
+        limit = ddos["requests_per_second"]
+        require(type(limit) is int and 1 <= limit <= 100_000, "Invalid DDoS requests per second")
+        require(digest_matches(ddos["service_id"], NAME)
+                and digest_matches(ddos["telemetry_key_sha256"])
+                and ddos["telemetry_key_sha256"] != config["evidence_key_sha256"],
+                "Approve a service ID and a separate telemetry key digest")
+        require(all(row["id"] != DDOS_PROFILE for row in profiles), "The ddos profile ID is reserved for DDoS")
+        approved["ddos"] = ddos
+    return approved
 
 
 def fresh(value, now):
@@ -144,7 +165,8 @@ def activate(state, approval, approval_hash, pilot, pilot_hash, observed, now):
     verify_scope(pilot, state, observed, now)
     profile = approval["profile_id"]
     expires = approval["expires_at"]
-    require(any(item["id"] == profile for item in state["config"]["routes"])
+    ddos = profile == DDOS_PROFILE and "ddos" in state["config"]
+    require((ddos or any(item["id"] == profile for item in state["config"]["routes"]))
             and all(approval.get(key) == pilot.get(key) for key in ("finding_id", "profile_id", "test_id"))
             and digest_matches(approval.get("finding_id"), NAME)
             and digest_matches(approval.get("approved_by"), NAME)
@@ -158,6 +180,10 @@ def activate(state, approval, approval_hash, pilot, pilot_hash, observed, now):
                     ("ordinary_traffic_pilot_passed", "route_labels_reviewed", "eligibility_passed"))
             and digest_matches(pilot.get("measurements_sha256")),
             "Gate requires an open finding and signed route-specific pilot and eligibility results")
+    if ddos:
+        require(approval.get("outage") == "forward" and pilot.get("telemetry_verified") is True
+                and pilot.get("rate_limit_verified") is True,
+                "DDoS needs a verified telemetry and rate-limit pilot and a forward outage policy")
     previous = state["gates"].get(profile, {})
     require(not previous or previous.get("finding_id") == approval["finding_id"]
             or previous.get("mode") == "retired", "Resolve the existing finding for this exact route first")
@@ -242,6 +268,8 @@ def operate(args):
             bundles = json.loads((ROOT / "catalog" / "catalog.json").read_text(encoding="utf-8"))["bundles"]
             model_versions = {route["id"]: bundles[LIVE_MODEL_BUNDLES[route["category"]]]["model_version"]
                               for route in config["routes"]}
+            if "ddos" in config:
+                model_versions[DDOS_PROFILE] = bundles[DDOS_BUNDLE]["model_version"]
             state = {"config": config, "config_sha256": config_hash, "routing_approved_by": args.owner,
                      "model_version": bundles["http.shared"]["model_version"], "model_versions": model_versions,
                      "observed": running(config), "gates": {}, "used_approvals": {}, "audit": []}

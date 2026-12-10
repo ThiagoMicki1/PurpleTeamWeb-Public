@@ -2,6 +2,8 @@
 
 Start after your app passes the [isolated checks](local-setup.md). Run the proxy on the same Docker host as your existing HTTPS entry point. It listens on the host's loopback interface. This setup supports one Compose app, and one dedicated internal network for the app. It supports SQL injection, XSS, command injection, and path traversal. For each exact GET path you enroll, choose one query field for the detector to score. The proxy passes other requests straight to the app with their method, URL, and body intact.
 
+For DDoS, follow the [separate flow receiver and approval steps](live-ddos.md).
+
 If you're working with a coding agent, give it the [walkthrough](../AGENTS.md). Use the [approval examples](approval-records.md) when preparing a block or retiring one.
 
 ## Prepare the origin and approve routing

@@ -69,7 +69,8 @@
         "ddos"
       ],
       "compatible_profiles": [
-        "trusted signed flow summaries"
+        "trusted signed flow summaries in the isolated lab",
+        "trusted live flow summaries for one approved app route"
       ],
       "config_path": "models/flow/synthetic-ddos/config.json",
       "config_sha256": "42e03292f8401e11983b1f3a8df16f4638e76780dd371b29e30789e733722c5f",
@@ -80,7 +81,7 @@
       "evidence_limits": [
         "No flow collector is included.",
         "No production or public-flow performance claim.",
-        "Gate demo scope is a disposable recorder."
+        "Live rate limiting requires an independently verified pilot and separate owner approval."
       ],
       "feature_fields": [
         "packets_per_second",
@@ -101,13 +102,15 @@
       "model_version": "pt-ddos-flow-logreg-synthetic-v1",
       "operating_modes": [
         "monitor_only",
-        "separately_approved_disposable_gate_demo"
+        "separately_approved_disposable_gate_demo",
+        "separately_approved_live_rate_limit"
       ],
       "preprocessor": "StandardScaler in model pipeline",
       "runtime_files": {
         "lab/ddos_flow/gate_operator.py": "0e93224834c576d9d71f82ce8953689da92477baa8fa1675ffa4a77a5c8aab63",
         "lab/ddos_flow/proxy.py": "577e4fe0e80a9db55c85acc3d6d46b3384792d71559debc9805163786b30c111",
-        "lab/protection/ddos_flow.py": "98d4947264ba35f2c175ab10ff591d65f5be7727e8c6528a5781043b076af520",
+        "lab/protection/ddos_flow.py": "fca86e4a7c48684d542e4021c310e870a95ede0d4278a04e40f4d81402017cd4",
+        "lab/protection/live_flow.py": "e5782fe447ea560f5da4c2c2389ec8aa6b534d1fe06ef5d3f8dc9c391567bfdd",
         "lab/protection/ids.py": "f3da48feedad23adb40d571384fe121dae77297848fecb4a69d438eb7b106fa8",
         "lab/protection/runtime.py": "cf2bde5506b8488e57da40d70e7251ced19b8b7403fc8b3a831df5dc4f92572d"
       },

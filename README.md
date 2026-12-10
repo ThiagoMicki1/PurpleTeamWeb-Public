@@ -23,7 +23,11 @@ Use Git, Python 3.12, Docker Compose v2, and Docker Engine 28 or later with Linu
 
 - The lab runs checks on compatible HTTP apps built with Docker Compose. The supported Express and Django profiles can also get GitHub Actions templates for defensive checks.
 - The live proxy watches one app container behind an existing HTTPS entry point. It scores selected query fields on GET routes for SQL injection, cross-site scripting (XSS), command injection, and path traversal. Each app needs its own pilot before a gate can be approved.
-- The [DDoS lab](docs/ddos-lab.md) runs separately and uses synthetic traffic summaries.
+- The separate [DDoS lab](docs/ddos-lab.md) lets you try the flow model before connecting an app.
 - A scanner match or IDS alert gives you something to investigate. Confirm a finding with the app's source and a test of the behavior you expect to protect.
+
+## Set up DDoS protection
+
+Protect one app path with a temporary request limit. Provide a trusted flow collector, a separate signing key, and a request limit based on what your app can handle. Approve the routing, collector, limit, and pilot window. The verifier checks the collector and the limit during the pilot. Then the owner approves a gate that expires within ten minutes. The gate limits traffic that reaches the proxy. Use your network provider's upstream protection for traffic that can saturate the connection. [Live DDoS setup and approvals](docs/live-ddos.md)
 
 See the [support matrix](docs/support-matrix.md) for scope, the [capstone evaluation](docs/evaluation.md) for results, and [model sources and licenses](docs/artifact-rights.md) for attribution. The project code and documentation use the [MIT License](LICENSE).

@@ -6,12 +6,13 @@ import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "lab" / "protection"), str(ROOT / "lab" / "ddos_flow")]
 
 import ddos_flow
+import live_flow
 import proxy
 
 
@@ -37,6 +38,40 @@ class DdosFlowTests(unittest.TestCase):
         self.assertFalse(result["alert"])
         self.assertEqual(result["model_version"], "pt-ddos-flow-logreg-synthetic-v1")
         self.assertEqual(len(result["model_sha256"]), 64)
+
+    def test_live_window_must_be_fresh_signed_and_bound_to_the_deployment(self):
+        from hashlib import sha256
+
+        now = datetime.now(timezone.utc)
+        secret = bytes(range(32))
+        model = Mock(version="flow-model")
+        model.score.return_value = {"alert": False}
+        scope = {"policy_sha256": "approved-config", "image_id": "live-image"}
+        state = {
+            "config": {"app_id": "store", "ddos": {"service_id": "edge-flow", "path": "/search",
+                       "telemetry_key_sha256": sha256(secret).hexdigest()}},
+            "config_sha256": scope["policy_sha256"], "observed": {"image_id": scope["image_id"]},
+            "model_versions": {"ddos": model.version},
+        }
+        event = scope | {
+            "schema_version": 1, "app_id": "store", "environment": "live",
+            "service_id": "edge-flow", "route": "/search", "window_id": "a" * 32,
+            "issued_at": now.isoformat(), "window_seconds": 10, "summary": SUMMARY,
+        }
+        body, signature = ddos_flow.sign_summary(event, secret)
+        with self.assertRaises(PermissionError):
+            live_flow.score_window(state, body, "0" * 64, secret, model, None, now)
+        reading = live_flow.score_window(state, body, signature, secret, model, None, now)
+        self.assertEqual(reading["decision"], "benign")
+        self.assertNotIn("summary", reading)
+        with self.assertRaisesRegex(ValueError, "Duplicate"):
+            live_flow.score_window(state, body, signature, secret, model, reading, now)
+        for update in ({"image_id": "another-image"}, {"route": "/other"}, {"policy_sha256": "other-policy"},
+                       {"issued_at": (now - timedelta(seconds=20)).isoformat()},
+                       {"issued_at": (now + timedelta(seconds=1)).isoformat()}):
+            with self.subTest(update=update), self.assertRaises(ValueError):
+                body, signature = ddos_flow.sign_summary(event | update, secret)
+                live_flow.score_window(state, body, signature, secret, model, None, now)
 
     def test_gate_fails_open_for_monitor_mode_outage_and_expiry(self):
         now = datetime.now(timezone.utc)

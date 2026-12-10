@@ -17,16 +17,46 @@ function activeGate(state, profile) {
     return gate && gate.mode === "active" && gate.expires_at > Date.now() / 1000 ? gate : null;
 }
 
-async function route(r) {
-    if (r.method !== "GET") {
-        r.internalRedirect("@origin");
-        return;
+function limitDdos(r, state) {
+    const profile = state.config.ddos;
+    const gate = activeGate(state, "ddos");
+    if (!profile || !gate || r.uri !== profile.path) {
+        return false;
     }
+    try {
+        const reading = JSON.parse(fs.readFileSync("/flow/latest.json", "utf8"));
+        const now = Date.now() / 1000;
+        if (reading.decision !== "alert" || reading.policy_sha256 !== state.config_sha256
+                || reading.image_id !== state.observed.image_id
+                || reading.model_version !== state.model_versions.ddos
+                || !Number.isFinite(reading.issued_at) || now < reading.issued_at || now - reading.issued_at >= 20) {
+            return false;
+        }
+        const bucket = gate.approval_sha256 + ":" + Math.floor(now);
+        return ngx.shared.purple_ddos.incr(bucket, 1) > profile.requests_per_second;
+    } catch (_) {
+        return false;
+    }
+}
+
+async function route(r) {
     let state;
     try {
         state = readPolicy();
     } catch (_) {
         r.variables.purple_outcome = "policy_unavailable_forwarded";
+        r.internalRedirect("@origin");
+        return;
+    }
+    if (limitDdos(r, state)) {
+        r.variables.purple_profile = "ddos";
+        r.variables.purple_finding = state.gates.ddos.finding_id;
+        r.variables.purple_outcome = "ddos_rate_limited";
+        r.headersOut["Retry-After"] = "1";
+        r.return(429);
+        return;
+    }
+    if (r.method !== "GET") {
         r.internalRedirect("@origin");
         return;
     }
