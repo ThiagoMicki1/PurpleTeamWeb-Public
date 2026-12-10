@@ -1,6 +1,6 @@
 # PurpleTeamWeb
 
-PurpleTeamWeb inspects a reviewed Docker Compose application, proposes a revision-bound installation, and verifies the app and a monitor-only HTTP detector in an isolated lab. The public kit builds its detector from source and bundled frozen models.
+Use PurpleTeamWeb to run defensive checks on your own Docker Compose app. It inspects your checkout, proposes changes for your approval, and verifies your app and a monitor-only HTTP detector in an isolated lab. The kit builds its detector from source and bundled frozen models.
 
 See the [capstone evaluation](docs/evaluation.md), [support matrix](docs/support-matrix.md), and [MIT License](LICENSE).
 
@@ -18,42 +18,30 @@ docker build --platform linux/amd64 -t purpleteamweb-http:local "$kit"
 export PURPLE_TEAM_LOCAL_HTTP_IMAGE_ID="$(docker image inspect --format '{{.Id}}' purpleteamweb-http:local)"
 ```
 
-Keep `PURPLE_TEAM_LOCAL_HTTP_IMAGE_ID` set in the same shell during planning, application, and verification. The lab uses that exact local image. This path requires no GitHub account or registry credentials.
+Clone the kit separately from your app. Keep `PURPLE_TEAM_LOCAL_HTTP_IMAGE_ID` set in the same shell during planning, application, and verification. The lab uses that exact local image. This path requires no GitHub account or registry credentials.
 
-### Try it on the included Express app
+### Inspect and plan for your own app
+
+Use a committed app checkout and a Compose file that references an app image available to your Docker engine. Prepare disposable configuration and test data for the isolated lab. The `--status` value describes your app's deployment state. Choose `live`, `prelaunch`, or `unknown`. If discovery needs input, pass the confirmed `--service`, `--port`, and `--health` values.
 
 ```bash
-app="$(mktemp -d)"
-cp -R "$kit/tests/compose-onboarding/express/." "$app/"
-cp "$kit/tests/compose-onboarding/shared/form-search-profiles.json" "$app/input-profiles.json"
-docker build --platform linux/amd64 -t purple-onboarding-express:local "$app"
-git -C "$app" init --initial-branch=main
-git -C "$app" add .
-git -C "$app" -c user.name=PurpleTeamWeb -c user.email=fixture@example.invalid \
-  commit -m "Add disposable Express fixture"
-cd "$app"
-
+cd "/path/to/your-app"
+compose=compose.yaml
+status=prelaunch
 installer="$kit/scripts/onboard_compose.py"
 review="$(mktemp -d)"
-python -B "$installer" inspect --compose compose.yaml --status prelaunch
-python -B "$installer" plan --compose compose.yaml --status prelaunch \
-  --service web --defensive-service defensive --ids-input-profiles input-profiles.json \
-  --output "$review/install-plan.json"
+python -B "$installer" inspect --compose "$compose" --status "$status"
+python -B "$installer" plan --compose "$compose" --status "$status" --output "$review/install-plan.json"
 python -m json.tool "$review/install-plan.json"
 ```
 
-Continue to [approve and apply](#approve-and-apply).
+### Include monitoring in the plan
 
-### Use your own application
-
-Start from the Git root of a reviewed, image-based Compose app with a committed revision and disposable configuration. Set `--status` to its deployment state. If discovery needs input, pass the owner-confirmed `--service`, `--port`, and `--health` values. Use `--ids-input-profiles` to select reviewed HTTP fields or `--ids-route` for fixed-path monitoring. Without an IDS option, the plan covers the isolated app checks.
+The plan above covers the isolated app checks. To include fixed-path monitoring, choose an ordinary route your app serves and regenerate the plan before approving it. Replace `/health` with your route. Fixed-path monitoring uses the path as its signal. To monitor a reviewed query or body field, use `--ids-input-profiles` with an approved configuration instead. The environment setting below preserves the HTTP route in Git Bash on Windows.
 
 ```bash
-installer="$kit/scripts/onboard_compose.py"
-review="$(mktemp -d)"
-python -B "$installer" inspect --compose compose.yaml --status prelaunch
-python -B "$installer" plan --compose compose.yaml --status prelaunch \
-  --output "$review/install-plan.json"
+MSYS2_ARG_CONV_EXCL='--ids-route=' python -B "$installer" plan \
+  --compose "$compose" --status "$status" --ids-route=/health --output "$review/install-plan.json"
 python -m json.tool "$review/install-plan.json"
 ```
 
@@ -92,7 +80,7 @@ python -B "$installer" verify
 python -B "$installer" status
 ```
 
-If you used the Express fixture or configured IDS in your own plan, run the IDS check and look for monitoring readiness `ready`. Expect `status` to report `healthy`.
+If your plan includes IDS, run the IDS check and look for monitoring readiness `ready`. Expect `status` to report `healthy`. Verification runs the isolated lab against your app image with disposable configuration.
 
 ```bash
 python -B "$installer" verify --ids
@@ -106,6 +94,32 @@ python -B "$installer" status
 ```
 
 After rollback, expect `not_installed`.
+
+## Optional Express practice app
+
+Use the included fixture if you want to try the workflow before running it on your own checkout. After setting up the kit, create a disposable app checkout and plan with the fixture's reviewed input profiles.
+
+```bash
+app="$(mktemp -d)"
+cp -R "$kit/tests/compose-onboarding/express/." "$app/"
+cp "$kit/tests/compose-onboarding/shared/form-search-profiles.json" "$app/input-profiles.json"
+docker build --platform linux/amd64 -t purple-onboarding-express:local "$app"
+git -C "$app" init --initial-branch=main
+git -C "$app" add .
+git -C "$app" -c user.name=PurpleTeamWeb -c user.email=fixture@example.invalid \
+  commit -m "Add disposable Express fixture"
+cd "$app"
+
+installer="$kit/scripts/onboard_compose.py"
+review="$(mktemp -d)"
+python -B "$installer" inspect --compose compose.yaml --status prelaunch
+python -B "$installer" plan --compose compose.yaml --status prelaunch \
+  --service web --defensive-service defensive --ids-input-profiles input-profiles.json \
+  --output "$review/install-plan.json"
+python -m json.tool "$review/install-plan.json"
+```
+
+Continue to [approve and apply](#approve-and-apply).
 
 ## Verified scope
 

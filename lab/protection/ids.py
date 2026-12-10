@@ -558,7 +558,7 @@ class ScoringHandler(BaseHTTPRequestHandler):
 
 
 def main(command, args):
-    if command in ("serve-configured-profiles", "serve-ddos-lab", "serve-inert") and not args:
+    if command in ("serve", "serve-configured-profiles", "serve-ddos-lab", "serve-inert") and not args:
         with threadpool_limits(limits=1):
             profiles = []
             detector = None
