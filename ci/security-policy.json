@@ -64,7 +64,7 @@
       }
     }
   },
-  "repository_id": "ThiagoMicki1/PurpleTeamWeb",
+  "repository_id": "ThiagoMicki1/PurpleTeamWeb-Public",
   "reviewed_fixture_files": [
     {
       "path": "catalog/catalog.json",
@@ -100,7 +100,7 @@
     },
     {
       "path": "scripts/onboard_compose.py",
-      "sha256": "461c70207804c09824a76b24b6f9650953221dcdfb9e165e374a7167522e66d8"
+      "sha256": "3dd636191cbc40c55005cf05163fef3aef3afeed7cc20a94352b07d2a33a2a71"
     },
     {
       "path": "scripts/secure_ci_onboard.py",

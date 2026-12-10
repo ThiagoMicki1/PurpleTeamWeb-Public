@@ -2,6 +2,7 @@ name: Defensive checks
 
 on:
   push:
+    branches: ["**"]
   pull_request:
 
 permissions:
@@ -38,7 +39,9 @@ jobs:
           python -B templates/secure-ci/ci/security_ci.py semgrep --output "$RUNNER_TEMP/purpleteam-checks/semgrep.json"
           python -B templates/secure-ci/ci/security_ci.py secrets --output "$RUNNER_TEMP/purpleteam-checks/secrets.json"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        name: Save diagnostic reports when artifact storage is available
         if: always()
+        continue-on-error: true
         with:
           name: defensive-checks-${{ github.sha }}
           path: |
