@@ -1,5 +1,6 @@
 """Submit one hand-authored benign flow summary to the loopback IDS lab."""
 
+import argparse
 import json
 import os
 from datetime import datetime, timezone
@@ -47,4 +48,7 @@ def run(url="http://127.0.0.1:9001/flow-summary"):
 
 
 if __name__ == "__main__":
-    run()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--url", default="http://127.0.0.1:9001/flow-summary",
+                        help="Address of the isolated flow monitor")
+    run(parser.parse_args().url)

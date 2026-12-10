@@ -71,6 +71,25 @@ class LiveRolloutTests(unittest.TestCase):
         self.assertEqual(gate["mode"], "monitor")
         self.assertEqual(other["mode"], "monitor")
 
+    def test_gate_and_retest_require_the_correct_model_for_each_profile(self):
+        self.state["model_versions"] = {"search": "shared-1", "notes": "extension-1"}
+        self.approve("search", "PT-SQLI")
+        with self.assertRaisesRegex(ValueError, "different approved"):
+            self.approve("notes", "PT-PATH")
+        gate = self.approve("notes", "PT-PATH", model_version="extension-1")
+        gate.update(mode="monitor", suspended_at=self.now)
+        proof = self.evidence(self.fixed, kind="retest", finding_id="PT-PATH", profile_id="notes",
+                              test_id="control", approval_sha256=gate["approval_sha256"],
+                              tested_at=self.now, passed=True, independent_of_gate=True,
+                              ordinary_control_passed=True, health_passed=True,
+                              release_evidence_sha256="6" * 64)
+        with self.assertRaisesRegex(ValueError, "different approved"):
+            live.retire(self.state, gate, proof, "7" * 64, self.fixed, self.now)
+        live.retire(self.state, gate, proof | {"model_version": "extension-1"},
+                    "7" * 64, self.fixed, self.now)
+        self.assertEqual(gate["mode"], "retired")
+        self.assertEqual(self.state["gates"]["search"]["mode"], "active")
+
     def test_evidence_signature_uses_the_preapproved_key_and_exact_bytes(self):
         with tempfile.TemporaryDirectory() as path:
             record, signature, key = (Path(path) / filename for filename in ("record", "signature", "key"))

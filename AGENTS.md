@@ -28,7 +28,7 @@ Run `plan` and show the owner the exact diff, plan digest, file scope, and check
 
 Confirm the Docker host, stable container name and port, running image ID and full Git commit, HTTPS entry point, hostname, and ordinary health path. Ask who can change routing and who will independently verify the evidence. The verifier and authorized operator share a key privately. Use the key's hash in the routing file and its local file path when a command checks a signature.
 
-Agree on which exact GET path and query field to score. Record the byte limit and choose SQL injection or XSS. Set the pilot window, traffic scope, baseline measurements, acceptable latency, error and false-alert rates, and the allowed time to restore the earlier route. Review the [live profile's limits](docs/support-matrix.md).
+Agree on which exact GET path and query field to score. Record the byte limit and choose SQL injection, XSS, command injection, or path traversal. Command injection and path traversal live profiles cover query fields only. Use the [isolated flow demo](docs/ddos-lab.md) for DDoS. Set the pilot window, traffic scope, baseline measurements, acceptable latency, error and false-alert rates, and the allowed time to restore the earlier route. Review the [live profile's limits](docs/support-matrix.md).
 
 Show the origin and proxy changes, `routing.json`, its exact SHA-256 hash, and the expected running image. Ask for approval to prepare the origin and start the loopback proxy. If removing the app's published port would interrupt the current route, get approval for a working fallback or a maintenance window first. Check health and origin isolation, then ask separately before sending live traffic through the proxy.
 
@@ -36,7 +36,7 @@ During the approved window, use ordinary traffic and the existing health checks.
 
 ## 4. Approve a temporary block
 
-Ask for the open finding ID, the route profile, the stable test ID, and the verifier's signed results for that route and running image. Ask for the underlying labeled measurements and their hash. Compare the image, revision, routing file hash, and model version with `rollout status`. Keep the route in monitor mode until the evidence supports blocking.
+Ask for the open finding ID, the route profile, the stable test ID, and the verifier's signed results for that route and running image. Ask for the underlying labeled measurements and their hash. Compare the image, revision, and routing file hash with `rollout status`. Look up the profile ID under `model_versions` for the expected model version. Earlier SQLi/XSS state files show one shared `model_version`. Keep the route in monitor mode until the evidence supports blocking.
 
 Show the owner the one finding and route this gate would protect, the pilot hash, the outage choice, and the expiry. `deny` returns HTTP 503 for a request on that active gate that the detector would normally score. `forward` lets it through. The approval is single-use and expires within ten minutes. Use the [gate approval fields](docs/approval-records.md#gate-activation).
 

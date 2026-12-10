@@ -21,6 +21,12 @@ NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,63}")
 DIGEST = re.compile(r"[0-9a-f]{64}")
 REVISION = re.compile(r"[0-9a-f]{40}")
 MAX_GATE_SECONDS = 600
+LIVE_MODEL_BUNDLES = {
+    "sqli": "http.shared",
+    "xss": "http.shared",
+    "os_command_injection": "cmdi-path.separate",
+    "path_traversal": "cmdi-path.separate",
+}
 
 
 def require(condition, message):
@@ -103,8 +109,8 @@ def validate_config(config):
         "detector": entry["category"], "method": "GET", "input_type": "query",
         "max_bytes": entry["max_bytes"],
     } for entry in config["routes"]]}))
-    require(all(row["detector"] in ("sqli", "xss") for row in profiles),
-            "The live HTTP runtime supports the shared SQLi/XSS bundle")
+    require(all(row["detector"] in LIVE_MODEL_BUNDLES for row in profiles),
+            "Unsupported live detector category")
     require(not any(row["field"] in ("constructor", "__proto__", "prototype") for row in profiles),
             "Invalid query field")
     return {key: config[key] for key in
@@ -119,9 +125,16 @@ def fresh(value, now):
 
 
 def verify_scope(evidence, state, observed, now):
-    require(evidence.get("app_id") == state["config"]["app_id"]
+    # Older routing records used the same shared model for every profile.
+    model_versions = state.get("model_versions")
+    profile_id = evidence.get("profile_id")
+    require(isinstance(profile_id, str), "Evidence must name a route profile")
+    expected_version = (state["model_version"] if model_versions is None
+                        else model_versions.get(profile_id))
+    require(expected_version is not None
+            and evidence.get("app_id") == state["config"]["app_id"]
             and evidence.get("policy_sha256") == state["config_sha256"]
-            and evidence.get("model_version") == state["model_version"]
+            and evidence.get("model_version") == expected_version
             and all(evidence.get(key) == value for key, value in observed.items())
             and fresh(evidence.get("issued_at"), now),
             "Evidence is stale or names a different approved configuration, model, or running image")
@@ -226,9 +239,11 @@ def operate(args):
             require(config_hash == args.approved_sha256 and digest_matches(args.owner, NAME),
                     "Review the config and supply its exact SHA-256 and approving owner")
             config = validate_config(config)
-            catalog = json.loads((ROOT / "catalog" / "catalog.json").read_text(encoding="utf-8"))
+            bundles = json.loads((ROOT / "catalog" / "catalog.json").read_text(encoding="utf-8"))["bundles"]
+            model_versions = {route["id"]: bundles[LIVE_MODEL_BUNDLES[route["category"]]]["model_version"]
+                              for route in config["routes"]}
             state = {"config": config, "config_sha256": config_hash, "routing_approved_by": args.owner,
-                     "model_version": catalog["bundles"]["http.shared"]["model_version"],
+                     "model_version": bundles["http.shared"]["model_version"], "model_versions": model_versions,
                      "observed": running(config), "gates": {}, "used_approvals": {}, "audit": []}
         else:
             state, _ = read_record(path)

@@ -312,15 +312,14 @@ class ScoringHandler(BaseHTTPRequestHandler):
             if not isinstance(value, str) or len(value.encode("utf-8")) > 2048:
                 raise ValueError("Invalid live query value")
             category = profile["detector"]
-            if category not in ("sqli", "xss"):
-                raise ValueError("Unsupported live category")
             target = profile["route"] + "?" + urlencode({profile["field"]: value})
             inputs = extract_value(profile, "GET", target, "", "")
         except (KeyError, TypeError, ValueError, ProfileError):
             self.send_response_only(400)
             self.end_headers()
             return
-        detector = self.server.detector
+        detector = (self.server.cmdi_detector if category in ("os_command_injection", "path_traversal")
+                    else self.server.detector)
         flag = False
         if not inputs["no_score"]:
             scored = detector.score({"method": "GET", "target": inputs["model_target"], "body": ""})
@@ -610,6 +609,8 @@ def main(command, args):
             cmdi_detector = None
             if command != "serve-ddos-lab":
                 detector, _ = load_detector()
+            if command == "serve-live":
+                cmdi_detector = load_cmdi_detector()
             if command == "serve-configured-profiles":
                 profile_path = Path(os.environ.get("PURPLE_TEAM_INPUT_PROFILES", "/input-profiles.json"))
                 profiles = parse_config(profile_path.read_text(encoding="utf-8"))

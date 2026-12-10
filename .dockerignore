@@ -23,4 +23,5 @@
 !lab/protection/ddos_flow.py
 !lab/ddos_flow/
 !lab/ddos_flow/proxy.py
+!lab/ddos_flow/demo.py
 !lab/ddos_flow/gate_operator.py

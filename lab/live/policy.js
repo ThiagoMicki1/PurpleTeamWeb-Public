@@ -53,7 +53,8 @@ async function route(r) {
                 category: profile.category, request_id: r.variables.request_id
             })
         });
-        verdict = response.headers.get("X-Purple-Model-Version") === state.model_version ? response.status : 0;
+        const model = state.model_versions ? state.model_versions[profile.id] : state.model_version;
+        verdict = model && response.headers.get("X-Purple-Model-Version") === model ? response.status : 0;
     } catch (_) {
         verdict = 0;
     }

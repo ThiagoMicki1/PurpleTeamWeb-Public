@@ -18,7 +18,8 @@
         "path_traversal"
       ],
       "compatible_profiles": [
-        "isolated acceptance fixture only"
+        "isolated acceptance fixture",
+        "approved live GET query field"
       ],
       "contract_path": "models/cmdi-path/separate/contract.json",
       "contract_sha256": "991541ab089a6551c058be6e59e941644a8a67f746963d98bac5bdeca08ca47d",
@@ -28,7 +29,7 @@
       },
       "evidence_limits": [
         "Path traversal is not LFI.",
-        "No connected application detection claim.",
+        "Live blocking requires an independently verified pilot for the app and route.",
         "Gate demo uses disposable trusted decisions only."
       ],
       "feature_fields": [
@@ -45,7 +46,8 @@
       "model_version": "cmdi-lfi-v2-b85d4c2e277d6ec3",
       "operating_modes": [
         "monitor_only",
-        "separately_approved_disposable_gate_demo"
+        "separately_approved_disposable_gate_demo",
+        "separately_approved_live_gate"
       ],
       "organization": "separate",
       "preprocessor": "tfidf.joblib",
@@ -106,7 +108,7 @@
         "lab/ddos_flow/gate_operator.py": "0e93224834c576d9d71f82ce8953689da92477baa8fa1675ffa4a77a5c8aab63",
         "lab/ddos_flow/proxy.py": "577e4fe0e80a9db55c85acc3d6d46b3384792d71559debc9805163786b30c111",
         "lab/protection/ddos_flow.py": "98d4947264ba35f2c175ab10ff591d65f5be7727e8c6528a5781043b076af520",
-        "lab/protection/ids.py": "02c4701a779b191f15d700794628b87b5dcfc7394a4e0b69702d20510f99b5ad",
+        "lab/protection/ids.py": "f3da48feedad23adb40d571384fe121dae77297848fecb4a69d438eb7b106fa8",
         "lab/protection/runtime.py": "cf2bde5506b8488e57da40d70e7251ced19b8b7403fc8b3a831df5dc4f92572d"
       },
       "selectable": true,
@@ -163,7 +165,7 @@
       "preprocessor": "tfidf.joblib",
       "preprocessor_sha256": "bd9ec5824b779b263e4b6ac17891ef64e9b43a86063abc1c04a8fffe145180cd",
       "runtime_files": {
-        "lab/protection/ids.py": "02c4701a779b191f15d700794628b87b5dcfc7394a4e0b69702d20510f99b5ad",
+        "lab/protection/ids.py": "f3da48feedad23adb40d571384fe121dae77297848fecb4a69d438eb7b106fa8",
         "lab/protection/input_profiles.py": "63b614369ddd8d2e3e833bd1be03846e5e62001f68552958dfc5c0f70c59f93d",
         "lab/protection/runtime.py": "cf2bde5506b8488e57da40d70e7251ced19b8b7403fc8b3a831df5dc4f92572d",
         "scripts/offline_detector.py": "d368ee8d1d32172d97828baab32deb5b937bf28b5f7c07d60bd2a53961a5f750"
@@ -221,7 +223,7 @@
       "preprocessor": "tfidf.joblib",
       "preprocessor_sha256": "bd9ec5824b779b263e4b6ac17891ef64e9b43a86063abc1c04a8fffe145180cd",
       "runtime_files": {
-        "lab/protection/ids.py": "02c4701a779b191f15d700794628b87b5dcfc7394a4e0b69702d20510f99b5ad",
+        "lab/protection/ids.py": "f3da48feedad23adb40d571384fe121dae77297848fecb4a69d438eb7b106fa8",
         "lab/protection/input_profiles.py": "63b614369ddd8d2e3e833bd1be03846e5e62001f68552958dfc5c0f70c59f93d",
         "lab/protection/runtime.py": "cf2bde5506b8488e57da40d70e7251ced19b8b7403fc8b3a831df5dc4f92572d",
         "scripts/offline_detector.py": "d368ee8d1d32172d97828baab32deb5b937bf28b5f7c07d60bd2a53961a5f750"

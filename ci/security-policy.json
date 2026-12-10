@@ -68,7 +68,7 @@
   "reviewed_fixture_files": [
     {
       "path": "catalog/catalog.json",
-      "sha256": "9226150dc52f7506dc09c148bde40ee4852b7deb0b8843f7f65ec41a04808f31"
+      "sha256": "bc9338312faffc7402cb3950252784b253b2b0a104163ffb5e9282d4a97b1615"
     },
     {
       "path": "catalog/models/cmdi-path/separate/contract.json",
@@ -92,7 +92,7 @@
     },
     {
       "path": "lab/protection/ids.py",
-      "sha256": "02c4701a779b191f15d700794628b87b5dcfc7394a4e0b69702d20510f99b5ad"
+      "sha256": "f3da48feedad23adb40d571384fe121dae77297848fecb4a69d438eb7b106fa8"
     },
     {
       "path": "lab/protection/offline_profile_fixture.py",

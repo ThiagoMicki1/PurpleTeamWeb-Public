@@ -1,9 +1,8 @@
 name: capstone-ddos-flow-lab
 services:
   monitor:
-    image: ${PURPLE_TEAM_FLOW_IMAGE:?pull the digest-pinned flow package from the release lock}
+    image: ${PURPLE_TEAM_FLOW_IMAGE:?set the image built from Dockerfile.flow}
     platform: linux/amd64
-    command: ["serve-ddos-lab"]
     environment:
       PURPLE_TEAM_APP_ID: capstone-ddos-recorder
       PURPLE_TEAM_ENVIRONMENT: isolated-ddos-lab
@@ -14,7 +13,7 @@ services:
       - "${PURPLE_TEAM_DDOS_BUNDLE_DIR:-../../catalog/models/flow/synthetic-ddos}:/ddos:ro"
     ports:
       - "127.0.0.1:9001:9000"
-    networks: [internal]
+    networks: [loopback, internal]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9000/ready', timeout=1).close()"]
       interval: 2s
@@ -44,7 +43,7 @@ services:
       - gate-state:/gate
     ports:
       - "127.0.0.1:8083:8000"
-    networks: [internal]
+    networks: [loopback, internal]
     restart: "no"
   recorder:
     image: docker.io/library/python@sha256:05a994d2344eb364cc186910f4fc8786a38215f39f00d0acc25bff33a08f4177
@@ -58,5 +57,7 @@ volumes:
   ids-state:
   gate-state:
 networks:
+  # Docker needs a host-facing bridge for the two loopback-published ports.
+  loopback: {}
   internal:
     internal: true

@@ -1,6 +1,6 @@
 # Live IDS and temporary gates
 
-Start after your app passes the [isolated checks](local-setup.md). Run the proxy on the same Docker host as your existing HTTPS entry point. It listens on the host's loopback interface. This setup supports one Compose app, one dedicated internal network for the app, and the shared SQL injection and XSS detector. For each exact GET path you enroll, choose one query field for the detector to score. The proxy passes other requests straight to the app with their method, URL, and body intact.
+Start after your app passes the [isolated checks](local-setup.md). Run the proxy on the same Docker host as your existing HTTPS entry point. It listens on the host's loopback interface. This setup supports one Compose app, and one dedicated internal network for the app. It supports SQL injection, XSS, command injection, and path traversal. For each exact GET path you enroll, choose one query field for the detector to score. The proxy passes other requests straight to the app with their method, URL, and body intact.
 
 If you're working with a coding agent, give it the [walkthrough](../AGENTS.md). Use the [approval examples](approval-records.md) when preparing a block or retiring one.
 
@@ -12,7 +12,7 @@ If you're working with a coding agent, give it the [walkthrough](../AGENTS.md). 
 
 If the ingress currently uses the app's published port, agree on a fallback that still works after that port is removed, or schedule an owner-approved interruption. The app must be running without published ports before `rollout configure` will accept it.
 
-Create a routing record such as `routing.json`. Substitute the app's actual identity and owner-reviewed route.
+Create a routing record such as `routing.json`. Substitute the app's actual identity and owner-reviewed route. Set `category` to `sqli`, `xss`, `os_command_injection`, or `path_traversal`. The live proxy covers one query field per exact GET route. Use the isolated lab to check other kinds of inputs.
 
 ```json
 {
@@ -49,6 +49,8 @@ live up -d --wait
 curl --fail --silent http://127.0.0.1:8090/health
 ```
 
+To add routes to an existing installation, save the current records and prepare a new state directory. Review and approve its full routing file during your deployment window, then pilot the new profiles before enabling their gates. Existing SQLi/XSS installations can keep their current configuration until you change their routes.
+
 The builds apply current Alpine updates to the pinned base images. Record and scan the images you built before the pilot. Check health, the monitored routes, and the approved fallback before pointing the HTTPS entry point at the loopback proxy. Set the approved app hostname at the entry point and overwrite forwarding headers sent by the client.
 
 Measure the baseline, then observe ordinary authorized traffic during the approved pilot. Record what ran and how many requests it included. Compare latency, HTTP errors, and alerts on benign requests with your agreed limits. Record how long it takes to restore the previous route.
@@ -59,7 +61,7 @@ The proxy log shows the route profile, finding ID, action taken, response time, 
 
 Collect independent labeled evidence for the exact deployed image, route, input semantics, and model. Record precision, recall, benign false positives and uncertainty against the owner's agreed budgets. The trusted verifier signs the pilot record after reviewing the measurement report and the open finding. Keep the gate in monitor mode while any of that evidence is missing.
 
-Records use UTF-8 JSON. Sign the exact file bytes using HMAC-SHA256 with the key approved by digest in the routing record. The detached signature file contains the lowercase hex HMAC. Evidence timestamps are UTC Unix seconds. Both evidence types include `app_id`, `policy_sha256` (the approved routing file digest), `model_version`, the live Docker `image_id`, its `revision`, `issued_at`, `finding_id`, `profile_id`, and a stable `test_id`. See current identities with `rollout status`.
+Records use UTF-8 JSON. Sign the exact file bytes using HMAC-SHA256 with the key approved by digest in the routing record. The detached signature file contains the lowercase hex HMAC. Evidence timestamps are UTC Unix seconds. Both evidence types include `app_id`, `policy_sha256` (the approved routing file digest), `model_version`, the live Docker `image_id`, its `revision`, `issued_at`, `finding_id`, `profile_id`, and a stable `test_id`. Use `rollout status` to look up `model_versions` for the evidence record's `profile_id`. Older SQLi/XSS routing records show a single `model_version`, which still applies to all profiles in those records.
 
 The independent verifier can use the command below after producing and reviewing either record. Keep the signing key on the verifier and authorized operator systems.
 
