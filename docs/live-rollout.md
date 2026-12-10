@@ -33,18 +33,19 @@ rollout() { python -B "$kit/scripts/live_rollout.py" --state-dir "$state" "$@"; 
 rollout configure --config /path/to/routing.json \
   --owner owner-id --approved-sha256 APPROVED_ROUTING_SHA256
 
-docker build --platform linux/amd64 -t purpleteam-live:local "$kit"
+docker build --no-cache --platform linux/amd64 -t purpleteam-live:local "$kit"
 export PURPLE_TEAM_LIVE_IMAGE="$(docker image inspect --format '{{.Id}}' purpleteam-live:local)"
 export PURPLE_LIVE_STATE_DIR="$state"
 export PURPLE_APP_ID=my-app PURPLE_ORIGIN_NETWORK=purpleteam-origin PURPLE_ORIGIN_PORT=3000
 export PURPLE_INGRESS_PORT=8090
 live() { docker compose -p my-app-purple -f "$kit/lab/live/compose.yaml" "$@"; }
 live config --quiet
+live build --no-cache proxy
 live up -d --wait
 curl --fail --silent http://127.0.0.1:8090/health
 ```
 
-Use the same values as in the approved record. Connect the existing TLS ingress to the loopback proxy only after checking health, route boundaries, and rollback approval. Configure the ingress to set the approved app host and overwrite client-supplied forwarding headers. Check the baseline and then monitor ordinary authorized traffic in the agreed pilot window. Record workload and counts, latency and HTTP error budgets, benign false alerts, and time to restore the prior route. Live approval belongs to the app owner.
+Use the same values as in the approved record. The two source builds apply current Alpine upgrades on top of their pinned bases. Record and scan the exact built images before the pilot. Connect the existing TLS ingress to the loopback proxy only after checking health, route boundaries, and rollback approval. Configure the ingress to set the approved app host and overwrite client-supplied forwarding headers. Check the baseline and then monitor ordinary authorized traffic in the agreed pilot window. Record workload and counts, latency and HTTP error budgets, benign false alerts, and time to restore the prior route. Live approval belongs to the app owner.
 
 The proxy logs redacted route-profile IDs, findings, outcomes, latency and HTTP status. The detector records model version and classification. Use `live logs proxy detector` to review decisions. List or manage detector incidents with the existing operator commands. For example, run `live exec detector python -B /app/lab/protection/ids.py list`, or replace `list` with `acknowledge`, `investigate`, `document`, or `close` followed by the incident ID. The scoring network and origin are separate. Readiness and evidence for your app come from your approved pilot.
 
