@@ -95,9 +95,15 @@ class LiveRolloutTests(unittest.TestCase):
             "app_id": "store", "origin_container": "store-web", "origin_network": "store-origin",
             "origin_port": 8000, "evidence_key_sha256": "2" * 64, "routes": [],
             "ddos": {"path": "/search", "service_id": "edge-flow", "requests_per_second": 20,
-                     "telemetry_key_sha256": "4" * 64},
+                     "telemetry_key_sha256": "4" * 64,
+                     "collector": {"interface": "eth0", "destination_ipv4": "192.0.2.8"}},
         }
         self.state["config"] = live.validate_config(config)
+        self.assertEqual(self.state["config"]["ddos"]["collector"], config["ddos"]["collector"])
+        with self.assertRaisesRegex(ValueError, "unicast"):
+            live.validate_config(config | {"ddos": config["ddos"] | {
+                "collector": {"interface": "eth0", "destination_ipv4": "224.0.0.1"},
+            }})
         self.state["model_versions"] = {"ddos": "flow-1"}
         with self.assertRaisesRegex(ValueError, "separate telemetry key"):
             live.validate_config(config | {"ddos": config["ddos"] | {"telemetry_key_sha256": "2" * 64}})

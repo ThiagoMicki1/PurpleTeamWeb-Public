@@ -6,10 +6,30 @@ The DDoS gate limits the total HTTP requests reaching one exact app path. It ret
 
 - The Docker host, running app image and Git revision, HTTPS entry point, origin details, and fallback from the [live setup guide](live-rollout.md).
 - The app service ID and one exact path to protect. Choose a requests-per-second limit from the app's measured capacity and ordinary peak traffic. Keep health checks on a different path. The limit covers all HTTP methods on that normalized path, including requests with query strings. It is shared across workers of a single proxy.
-- A trusted collector or exporter that can produce the nine flow measurements below for that service. It must have enough visibility to measure the approved service and justify using its signal for the chosen path. A general host total or ordinary HTTP access log alone cannot supply that evidence.
-- A separate random telemetry key of at least 32 bytes for the collector and receiver. Keep it outside the repositories and outside the routing state directory. Give the flow container's user with UID and GID `65532` read access to that file. Keep the verifier key separate and private.
+- For the bundled collector, use a native Linux Docker host, the ingress interface name, and the dedicated IPv4 destination for the app as it appears on that interface. Run `ip -br -4 addr` on the host to list local addresses and interfaces. For a shared ingress address, an IPv6-only app, or Docker Desktop, use a trusted external feed that can distinguish the app's traffic.
+- A separate random telemetry key of at least 32 bytes for the collector and receiver. Keep it outside the repositories and outside the routing state directory. Give the flow receiver's UID and GID `65532` read access to the file. The bundled collector also uses GID `65532`. Keep the verifier key separate and private.
 
 ## Approve and start monitoring
+
+If you need a new telemetry key, create it in an existing private directory. This command refuses to replace a key and shows only its SHA-256 digest. Grant GID `65532` read access on the Docker host before running Compose.
+
+```bash
+export PURPLE_DDOS_KEY_FILE=/absolute/path/to/telemetry.key
+(umask 077 && python - "$PURPLE_DDOS_KEY_FILE" <<'PY'
+from hashlib import sha256
+from pathlib import Path
+from secrets import token_bytes
+import sys
+
+key = token_bytes(32)
+with Path(sys.argv[1]).open("xb") as file:
+    file.write(key)
+print(sha256(key).hexdigest())
+PY
+)
+sudo chgrp 65532 "$PURPLE_DDOS_KEY_FILE"
+chmod 0640 "$PURPLE_DDOS_KEY_FILE"
+```
 
 Follow the live setup guide to prepare the app origin. Before running `rollout configure`, add the following top-level `ddos` object to `routing.json`. Replace the example route, service ID, key digest, and rate with values the owner has reviewed. Leave `routes` as an empty list if you only want the DDoS gate.
 
@@ -18,29 +38,43 @@ Follow the live setup guide to prepare the app origin. Before running `rollout c
   "path": "/search",
   "service_id": "store-ingress-flow",
   "telemetry_key_sha256": "<SHA-256 of the telemetry key file>",
-  "requests_per_second": 50
+  "requests_per_second": 50,
+  "collector": {
+    "interface": "eth0",
+    "destination_ipv4": "192.0.2.80"
+  }
 }
 ```
 
-Approve the SHA-256 of the complete routing file. If you already have a live setup, keep its records and configure the new routing file in a new state directory. Review the fallback before switching traffic or changing the proxy stack.
+The collector settings select where to listen and which IPv4 destination to measure. Choose an address used only by the app. The collector measures the app endpoint as a whole. Encrypted traffic hides individual HTTP paths, so the verifier must confirm that the endpoint's measurements justify protecting the chosen path. Omit `collector` when using an external feed.
 
-Set the environment from the [live runbook](live-rollout.md#prepare-the-origin-and-approve-routing). Before starting the proxy, build the flow image and include the DDoS Compose file in the same project. Run this from the kit root in Bash.
+Approve the SHA-256 of the complete routing file. For the bundled collector, also approve host networking and the `NET_RAW` capability. The collector uses read-only mounts for the routing record and key. It does not need privileged mode or the Docker socket. [Linux packet socket permissions](https://man7.org/linux/man-pages/man7/packet.7.html) If you already have a live setup, keep its records and configure the new routing file in a new state directory. Review the fallback before switching traffic or changing the proxy stack.
+
+Set the environment from the [live runbook](live-rollout.md#prepare-the-origin-and-approve-routing). Before starting the proxy, build the flow image and include the DDoS and collector Compose files in the same project. If you bring an external feed, leave out the collector Compose file. Run this from the kit root in Bash.
 
 ```bash
 docker build --platform linux/amd64 -f Dockerfile.flow -t purpleteam-flow:local .
 export PURPLE_TEAM_FLOW_IMAGE="$(docker image inspect --format '{{.Id}}' purpleteam-flow:local)"
-export PURPLE_DDOS_KEY_FILE=/absolute/path/to/telemetry.key
 export PURPLE_DDOS_PORT=9001
 live() {
   docker compose -p my-app-purple -f "$kit/lab/live/compose.yaml" \
-    -f "$kit/lab/live/ddos.compose.yaml" "$@"
+    -f "$kit/lab/live/ddos.compose.yaml" \
+    -f "$kit/lab/live/collector.compose.yaml" "$@"
 }
 live up -d --build --wait
 ```
 
-Give the flow container's user read access to `state.json` and access to traverse the state directory. The receiver listens on `127.0.0.1` on the Docker host. Run the collector's sender there or connect it through an authenticated private tunnel. Leave this listener off the public HTTPS ingress. The collector needs the approved app, service, path, routing hash, and image ID shown by `rollout status`. After an app deployment, reconcile and update the collector's image ID.
+Give the flow receiver and collector read access to `state.json` and its parent directory. The receiver listens on `127.0.0.1` on the Docker host. Keep it off the public HTTPS ingress.
 
-## Send signed flow summaries
+### Check the bundled collector
+
+Send an ordinary request to the app through its approved ingress. Then run `live logs collector flow` and look for `flow_collector_ready` followed by `flow_window_accepted`. The collector signs and sends a summary every ten seconds when it captures traffic. It automatically follows the image ID in `rollout status` after `rollout reconcile`.
+
+The collector keeps endpoint identifiers only in memory for the current window and sends numeric totals. It counts packets and IPv4 bytes, distinct sources, and inbound flows grouped by source address, protocol, and the transport ports or ICMP type and code. TCP SYN, UDP, and ICMP fractions use the captured packet count. Flow duration is the time between the first and last packet for that flow in the window. It skips fragmented packets and skips a window if the capture socket drops packets or the flow table fills. Check these measurements against your ingress during the pilot. [Docker host networking limits](https://docs.docker.com/engine/network/drivers/host/#limitations)
+
+## Send summaries from an external collector
+
+Use this section only if you supply another trusted feed. Run the sender on the Docker host or connect through an authenticated private tunnel. After a deployment, reconcile and update the external sender's image ID.
 
 Send one JSON object per ten-second window to `POST http://127.0.0.1:9001/flow-summary`. Set the following fields.
 

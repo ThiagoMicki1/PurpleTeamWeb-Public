@@ -68,7 +68,7 @@
   "reviewed_fixture_files": [
     {
       "path": "catalog/catalog.json",
-      "sha256": "a2e7792fca19c593c6451352d00d43439cec1d2b614e593fbcd3520faf14d4cd"
+      "sha256": "337a6759d5fcc78020c44bf25aa715571bee2ec17061f614c749ff0da0f8fb9f"
     },
     {
       "path": "catalog/models/cmdi-path/separate/contract.json",

@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "lab" / "protection"), str(ROOT / "lab" / "ddos_flow")]
 
 import ddos_flow
+import flow_collector
 import live_flow
 import proxy
 
@@ -38,6 +39,37 @@ class DdosFlowTests(unittest.TestCase):
         self.assertFalse(result["alert"])
         self.assertEqual(result["model_version"], "pt-ddos-flow-logreg-synthetic-v1")
         self.assertEqual(len(result["model_sha256"]), 64)
+
+    def test_collector_aggregates_only_headers_for_the_selected_ipv4_address(self):
+        from ipaddress import IPv4Address
+
+        destination = IPv4Address("192.0.2.8").packed
+        source = IPv4Address("192.0.2.21").packed
+        udp_source = IPv4Address("192.0.2.22").packed
+        tcp_prefix = bytes.fromhex("450000280000400040060000") + source + destination
+        tcp_header = bytes.fromhex("a00101bb00000000000000005002000000000000")
+        udp_prefix = bytes.fromhex("4500001c0000400040110000") + udp_source + destination
+        udp_header = bytes.fromhex("a00201bb00080000")
+        tcp = flow_collector.packet_metadata(tcp_prefix + tcp_header, destination)
+        udp = flow_collector.packet_metadata(udp_prefix + udp_header, destination)
+        self.assertIsNotNone(tcp)
+        self.assertIsNotNone(udp)
+        self.assertIsNone(flow_collector.packet_metadata(tcp_prefix + tcp_header, source))
+        self.assertIsNone(flow_collector.packet_metadata(tcp_prefix + tcp_header[:3], destination))
+        fragmented = tcp_prefix[:6] + b"\x20\x00" + tcp_prefix[8:]
+        self.assertIsNone(flow_collector.packet_metadata(fragmented + tcp_header, destination))
+        window = flow_collector.Window()
+        window.add(tcp, 1.0)
+        window.add(tcp, 2.0)
+        window.add(udp, 3.0)
+        self.assertEqual(window.summarize(), {
+            "packets_per_second": .3, "bytes_per_second": 10.8, "flows_per_window": 2,
+            "distinct_source_count_bucket": 2, "syn_fraction": 2/3, "udp_fraction": 1/3,
+            "icmp_fraction": 0.0, "mean_flow_duration_ms": 500.0, "bytes_per_packet": 36.0,
+        })
+        with patch.object(flow_collector, "MAX_FLOWS", 2):
+            window.add(((b"new-source", 6, b"endpoint"), 40, False), 4.0)
+        self.assertIsNone(window.summarize())
 
     def test_live_window_must_be_fresh_signed_and_bound_to_the_deployment(self):
         from hashlib import sha256

@@ -4,6 +4,7 @@ import argparse
 from contextlib import contextmanager
 import hashlib
 import hmac
+from ipaddress import IPv4Address
 import json
 import os
 from pathlib import Path
@@ -23,6 +24,7 @@ REVISION = re.compile(r"[0-9a-f]{40}")
 MAX_GATE_SECONDS = 600
 DDOS_PROFILE = "ddos"
 DDOS_BUNDLE = "flow.ddos-attempt-02"
+LINUX_INTERFACE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,14}")
 LIVE_MODEL_BUNDLES = {
     "sqli": "http.shared",
     "xss": "http.shared",
@@ -123,9 +125,8 @@ def validate_config(config):
                     "category": row["detector"], "max_bytes": row["max_bytes"]} for row in profiles]
     }
     if ddos is not None:
-        require(isinstance(ddos, dict) and set(ddos) == {
-            "path", "service_id", "telemetry_key_sha256", "requests_per_second",
-        }, "Supply a DDoS path, service ID, telemetry key digest and request limit")
+        required = {"path", "service_id", "telemetry_key_sha256", "requests_per_second"}
+        require(isinstance(ddos, dict) and required <= ddos.keys() <= required | {"collector"}, "Supply a DDoS path, service ID, telemetry key digest and request limit")
         path = ddos["path"]
         require(isinstance(path, str) and len(path) <= 256
                 and re.fullmatch(r"/(?:[A-Za-z0-9._~-]+(?:/[A-Za-z0-9._~-]+)*)?", path)
@@ -137,6 +138,15 @@ def validate_config(config):
                 and ddos["telemetry_key_sha256"] != config["evidence_key_sha256"],
                 "Approve a service ID and a separate telemetry key digest")
         require(all(row["id"] != DDOS_PROFILE for row in profiles), "The ddos profile ID is reserved for DDoS")
+        if "collector" in ddos:
+            collector = ddos["collector"]
+            require(isinstance(collector, dict) and set(collector) == {"interface", "destination_ipv4"},
+                    "Supply the Linux collector interface and the dedicated IPv4 destination")
+            require(digest_matches(collector["interface"], LINUX_INTERFACE)
+                    and isinstance(collector["destination_ipv4"], str), "Invalid collector interface or IPv4 address")
+            address = IPv4Address(collector["destination_ipv4"])
+            require(not address.is_unspecified and not address.is_multicast and int(address) != 0xffffffff,
+                    "Supply a dedicated unicast IPv4 destination")
         approved["ddos"] = ddos
     return approved
 
