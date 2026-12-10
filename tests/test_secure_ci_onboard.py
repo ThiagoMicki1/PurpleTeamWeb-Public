@@ -30,6 +30,9 @@ test("fixture", () => assert.equal(true, true));
 COMPOSE = '''services:
   web:
     image: fixture:local
+    expose: ["3000"]
+    labels:
+      com.purple-team.http.health: /health
   defensive:
     image: fixture:local
     command: ["node", "--test", "health.test.mjs"]
@@ -244,13 +247,7 @@ class SecureCIOnboardingTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             base = Path(temporary)
             root = base / "express"
-            fixture_source = Path(__file__).resolve().parent / "compose-onboarding" / "express"
-            shutil.copytree(fixture_source, root)
-            run_git(root, "init", "-b", "main")
-            run_git(root, "config", "user.name", "Fixture Owner")
-            run_git(root, "config", "user.email", "fixture@example.invalid")
-            run_git(root, "add", ".")
-            run_git(root, "commit", "-m", "checked-in Express fixture")
+            fixture(root)
             output = base / "secure-ci-review"
             onboard_script = Path(__file__).resolve().parents[1] / "scripts" / "onboard_compose.py"
             ci_script = Path(__file__).resolve().parents[1] / "scripts" / "secure_ci_onboard.py"
@@ -312,11 +309,7 @@ class SecureCIOnboardingTests(unittest.TestCase):
     def test_normal_onboarding_reports_installed_and_already_covered_states(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary) / "express"
-            fixture_source = Path(__file__).resolve().parent / "compose-onboarding" / "express"
-            shutil.copytree(fixture_source, root)
-            run_git(root, "init", "-b", "main")
-            run_git(root, "config", "user.name", "Fixture Owner")
-            run_git(root, "config", "user.email", "fixture@example.invalid")
+            fixture(root)
             files = render_files("local:express", {"test_service": "defensive", "test_file": "health.test.mjs",
                                                    "release_branch": "main"}, "main")
             for name, content in files.items():

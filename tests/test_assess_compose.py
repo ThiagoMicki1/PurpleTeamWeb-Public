@@ -1,4 +1,7 @@
+import tempfile
 import unittest
+from pathlib import Path
+from unittest.mock import patch
 
 from scripts.assess_compose import (APPS, EXPRESS_CHECK, ROOT, digest, git_revision, normalize_secrets,
                                     normalize_semgrep, proposal_inventory, snapshot,
@@ -54,6 +57,21 @@ class AssessmentRedactionTests(unittest.TestCase):
 
 
 class DefensiveTestProposalTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        directory = Path(cls.enterClassContext(tempfile.TemporaryDirectory(dir=ROOT)))
+        files = {
+            "app.mjs": "if (!principal) return response.status(401)\n",
+            "health.test.mjs": "// Used to identify existing test coverage.\n",
+            "compose.yaml": "services:\n  defensive:\n    image: fixture:local\n",
+            "discovery-routes.json": '{"schema_version": 1, "routes": []}\n',
+        }
+        for name, content in files.items():
+            (directory / name).write_text(content, encoding="utf-8")
+        cls.enterClassContext(patch.dict(APPS, {
+            "express": {"source": directory.relative_to(ROOT).as_posix(), "files": list(files)},
+        }))
+
     def make_assessment(self, app_name):
         source_hash = snapshot(APPS[app_name])["snapshot_sha256"]
         revision = git_revision()

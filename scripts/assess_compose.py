@@ -18,14 +18,6 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 RULES = ROOT / "scripts" / "security_assessment_rules.yml"
 APPS = {
-    "express": {
-        "source": "tests/compose-onboarding/express",
-        "files": ["app.mjs", "health.test.mjs", "Dockerfile", "compose.yaml", "discovery-routes.json"],
-        "image": "purple-onboarding-express:phase2-assessment-reviewed-20261125",
-        "expected_image_id": "sha256:b198262b406b1613ac60b6d8e0e518dd39f437521f8648e5414951ec2bdc90b1",
-        "assessment_base": "purple-onboarding-express:local",
-        "assessment_base_id": "sha256:4e60ec2ddc7851b62bffb4382f4819162035fc981af76c3eac7da58b7eb5cb36",
-    },
     "django": {
         "source": "tests/compose-onboarding/django",
         "files": ["app.py", "Dockerfile", "compose.yaml", "discovery-routes.json"],

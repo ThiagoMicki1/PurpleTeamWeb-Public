@@ -17,7 +17,7 @@ from input_profiles import ProfileError, parse_config
 
 
 class InputDiscoveryTest(unittest.TestCase):
-    def test_express_and_django_reviewed_manifests_are_deterministic_and_read_only(self):
+    def test_reviewed_manifests_are_deterministic_and_read_only(self):
         expected = {
             "method": "POST", "route": "/lookup", "field": "q", "input_type": "form",
             "discovery_source": "route_manifest:routes/0/fields/0",
@@ -29,9 +29,9 @@ class InputDiscoveryTest(unittest.TestCase):
             ],
         }
         reports = []
-        for app in ("express", "django"):
-            app_root = ROOT / "tests" / "compose-onboarding" / app
-            manifest = app_root / "discovery-routes.json"
+        for manifest in (ROOT / "tests" / "fixtures" / "input-discovery" / "routes.json",
+                         ROOT / "tests" / "compose-onboarding" / "django" / "discovery-routes.json"):
+            app_root = manifest.parent
             before = hashlib.sha256(manifest.read_bytes()).hexdigest()
             report = discover_inputs(app_root, routes_manifest=manifest.name)
             repeated = discover_inputs(app_root, routes_manifest=manifest.name)
@@ -49,10 +49,10 @@ class InputDiscoveryTest(unittest.TestCase):
         self.assertEqual(reports[0], reports[1])
 
     def test_installer_cli_returns_same_proposals_without_installing(self):
-        app_root = ROOT / "tests" / "compose-onboarding" / "express"
+        app_root = ROOT / "tests" / "fixtures" / "input-discovery"
         command = [sys.executable, "-B", str(ROOT / "scripts" / "onboard_compose.py"),
                    "discover-inputs", "--project-root", str(app_root),
-                   "--routes-manifest", "discovery-routes.json"]
+                   "--routes-manifest", "routes.json"]
         first = subprocess.run(command, cwd=ROOT, check=True, capture_output=True, text=True)
         second = subprocess.run(command, cwd=ROOT, check=True, capture_output=True, text=True)
         self.assertEqual(first.stdout, second.stdout)
@@ -61,8 +61,8 @@ class InputDiscoveryTest(unittest.TestCase):
         self.assertFalse((app_root / ".purple-team").exists())
 
     def test_approved_proposal_generates_only_matching_runtime_profile(self):
-        app_root = ROOT / "tests" / "compose-onboarding" / "express"
-        report = discover_inputs(app_root, routes_manifest="discovery-routes.json")
+        app_root = ROOT / "tests" / "fixtures" / "input-discovery"
+        report = discover_inputs(app_root, routes_manifest="routes.json")
         proposal_hash = hashlib.sha256(json.dumps(report).encode()).hexdigest()
         approval = {
             "schema_version": 1,

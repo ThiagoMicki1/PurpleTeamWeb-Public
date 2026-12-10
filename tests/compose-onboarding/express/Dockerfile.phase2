@@ -1,4 +1,0 @@
-FROM purple-onboarding-express:local
-WORKDIR /app
-COPY app.mjs health.test.mjs ./
-CMD ["node", "app.mjs"]

@@ -4,6 +4,8 @@ Use PurpleTeamWeb to run defensive checks on your own Docker Compose app. It ins
 
 See the [capstone evaluation](docs/evaluation.md), [support matrix](docs/support-matrix.md), and [MIT License](LICENSE).
 
+If you are working with a coding agent, give it the path to your app checkout and ask it to follow the [defensive workflow in AGENTS.md](AGENTS.md). The guide covers source review, security CI, findings, detector verification, and rollback.
+
 ## Install and verify
 
 Use Git, Python 3.12, Docker Compose v2, and Docker Engine 28 or later in Linux-container mode. The detector builds for Linux x86-64. The examples use Bash. Cloning and building require internet access.
@@ -95,34 +97,8 @@ python -B "$installer" status
 
 After rollback, expect `not_installed`.
 
-## Optional Express practice app
-
-Use the included fixture if you want to try the workflow before running it on your own checkout. After setting up the kit, create a disposable app checkout and plan with the fixture's reviewed input profiles.
-
-```bash
-app="$(mktemp -d)"
-cp -R "$kit/tests/compose-onboarding/express/." "$app/"
-cp "$kit/tests/compose-onboarding/shared/form-search-profiles.json" "$app/input-profiles.json"
-docker build --platform linux/amd64 -t purple-onboarding-express:local "$app"
-git -C "$app" init --initial-branch=main
-git -C "$app" add .
-git -C "$app" -c user.name=PurpleTeamWeb -c user.email=fixture@example.invalid \
-  commit -m "Add disposable Express fixture"
-cd "$app"
-
-installer="$kit/scripts/onboard_compose.py"
-review="$(mktemp -d)"
-python -B "$installer" inspect --compose compose.yaml --status prelaunch
-python -B "$installer" plan --compose compose.yaml --status prelaunch \
-  --service web --defensive-service defensive --ids-input-profiles input-profiles.json \
-  --output "$review/install-plan.json"
-python -m json.tool "$review/install-plan.json"
-```
-
-Continue to [approve and apply](#approve-and-apply).
-
 ## Verified scope
 
-See [the support matrix](docs/support-matrix.md) for model limits and [the artifact rights record](docs/artifact-rights.md) for redistribution terms. Every selectable runtime model stays in monitor mode. The HTTP packages support shared or separate SQLi/XSS bundles and the CMDi/path extension; the flow package contains the synthetic DDoS attempt-02 bundle. No live blocking, network collector, login-abuse model, port-scan model, or LFI claim is included.
+The clone includes the installer, offline model catalog, IDS runtime, defensive CI templates, and isolated gate examples. The HTTP installer runs in monitor-only mode. Gate examples use preset lab fixtures. See [the support matrix](docs/support-matrix.md) and [model provenance](docs/artifact-rights.md) for supported coverage.
 
 Pull requests verify the frozen catalog and run defensive regressions, a dependency audit, and redacted source and secrets checks.

@@ -8,4 +8,4 @@ Assessment requires reviewed source evidence, a defensive assertion, ordinary-us
 
 After a fix, the same regression must pass on the new app revision. Hosted release evidence must identify the exact source, release record, image manifest, and registered SBOM. Staging must use that image in an internal network with no published ports. The independent retest must use the same test identity after manual gate disable. A failed, stale, mismatched, or gate-active retest leaves the finding open. Retirement is scoped to the approved finding, and monitoring retains redacted evidence only.
 
-`tests/test_finding_lifecycle.py` exercises the full chain and verifies that a failed retest does not mutate the staged finding. The release workflow’s Express PT-BAC-001 run separately exercises the exact published HTTP image through inspect, plan, approval, apply, verify, rerun, and rollback in a disposable app checkout.
+`tests/test_finding_lifecycle.py` exercises the full chain and verifies that a failed retest preserves the staged finding. Use the [agent workflow](../AGENTS.md) to record and verify findings in your own app checkout.
