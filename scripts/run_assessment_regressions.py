@@ -25,6 +25,7 @@ TEST_FILES = (
     "test_phase2_app_events.py",
     "test_ddos_flow.py",
     "test_finding_lifecycle.py",
+    "test_live_rollout.py",
     "test_catalog.py",
     "test_cmdi_lfi_gate_trust.py",
 )

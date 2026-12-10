@@ -13,4 +13,4 @@ For an initial local source scan, run the bundled Semgrep rules from the app che
 semgrep scan --metrics=off --config "$kit/scripts/security_assessment_rules.yml" .
 ```
 
-The [model catalog](catalog/catalog.json) identifies the shipped bundles and their scope. The [gate fixtures and finding lifecycle](docs/finding-lifecycle.md) are separate from app onboarding. Keep runtime verification within the owner's isolated lab.
+The [model catalog](catalog/catalog.json) identifies the shipped bundles and their scope. Use the [finding lifecycle](docs/finding-lifecycle.md) for the isolated rehearsal. If the owner requests a live deployment, present the [live runbook](docs/live-rollout.md), request approval for the exact routing configuration, and use the owner's existing health and ordinary-traffic evidence. Gate approval is a separate decision for each finding. Use a trusted independent retest and the observed deployed image to retire a gate.

@@ -9,6 +9,7 @@
 | DDoS | Synthetic attempt-02 flow-summary model; fixed bounded feature contract and inert control | No packet capture, network collector, live traffic claim, or automatic blocking |
 | Broken access control | PT-BAC-001 owner/other-basket policy regression for the reviewed Django fixture and signed app-side policy event support | App policy enforces the denial. The event records policy telemetry |
 | Login abuse and port scans | No selectable model bundle | Excluded from the catalog |
-| Gates | Separate isolated CMDi/path and synthetic flow gate fixtures and finding lifecycle checks | Fixture scope only. The installer for your app runs IDS in monitor-only mode |
+| Live IDS | Opt-in single-origin Compose proxy behind the owner's existing TLS ingress. Scores approved GET query fields with the shared SQLi/XSS model | Pilot readiness is app-specific. Other traffic forwards without scoring |
+| Temporary gates | Separate owner approval, signed route eligibility, explicit outage policy, expiry, and per-finding retirement against the running image in the live profile | One finding per exact enrolled route, with reapproval on an image change. CMDi/path and flow gates are isolated fixtures |
 
 Model records and SHA-256 values are in `catalog/catalog.json`. The public quickstart builds the HTTP detector from source and records the resulting local image ID in the installation plan.

@@ -6,6 +6,8 @@ See the [capstone evaluation](docs/evaluation.md), [support matrix](docs/support
 
 If you are working with a coding agent, give it the path to your app checkout and ask it to follow the [defensive workflow in AGENTS.md](AGENTS.md). The guide covers source review, security CI, findings, detector verification, and rollback.
 
+For an owner-approved deployment behind an existing TLS ingress, use the separate [live Compose runbook](docs/live-rollout.md). It covers monitor-only routing, approval-bound temporary blocking, and retirement after verifying the deployed fix.
+
 ## Install and verify
 
 Use Git, Python 3.12, Docker Compose v2, and Docker Engine 28 or later in Linux-container mode. The detector builds for Linux x86-64. The examples use Bash. Cloning and building require internet access.
@@ -99,6 +101,6 @@ After rollback, expect `not_installed`.
 
 ## Verified scope
 
-The clone includes the installer, offline model catalog, IDS runtime, defensive CI templates, and isolated gate examples. The HTTP installer runs in monitor-only mode. Gate examples use preset lab fixtures. See [the support matrix](docs/support-matrix.md) and [model provenance](docs/artifact-rights.md) for supported coverage.
+The clone includes the installer, offline model catalog, IDS runtime, defensive CI templates, the opt-in live profile, and isolated gate examples. The default app installer runs in monitor-only mode. See [the support matrix](docs/support-matrix.md) and [model provenance](docs/artifact-rights.md) for supported coverage.
 
 Pull requests verify the frozen catalog and run defensive regressions, a dependency audit, and redacted source and secrets checks.

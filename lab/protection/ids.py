@@ -11,7 +11,7 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
-from urllib.parse import parse_qsl, urlsplit
+from urllib.parse import parse_qsl, urlencode, urlsplit
 from uuid import uuid4
 
 from threadpoolctl import threadpool_limits
@@ -234,7 +234,7 @@ def record_app_incident(event):
 def record_scored_incident(event):
     with incident_store() as incidents:
         active = next((row for row in incidents.values() if row["status"] != "closed"
-                       and row["evidence"].get("source") in ("signed_app_input", "approved_offline_fixture")
+                       and row["evidence"].get("source") in ("signed_app_input", "approved_offline_fixture", "live_proxy")
                        and row["evidence"].get("signal_profile") == event["signal_profile"]), None)
         if active:
             active["occurrences"] = active.get("occurrences", 1) + 1
@@ -298,7 +298,52 @@ class ScoringHandler(BaseHTTPRequestHandler):
     def log_message(self, *_args):
         pass
 
+    def live_score(self):
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if not 0 < length <= 16384:
+                raise ValueError("Invalid live score size")
+            data = json.loads(self.rfile.read(length))
+            profile = parse_config(json.dumps({"schema_version": 1, "profiles": [{
+                "id": data["profile_id"], "route": data["path"], "field": data["field"],
+                "detector": data["category"], "method": "GET", "input_type": "query", "max_bytes": 2048,
+            }]}))[0]
+            value = data["value"]
+            if not isinstance(value, str) or len(value.encode("utf-8")) > 2048:
+                raise ValueError("Invalid live query value")
+            category = profile["detector"]
+            if category not in ("sqli", "xss"):
+                raise ValueError("Unsupported live category")
+            target = profile["route"] + "?" + urlencode({profile["field"]: value})
+            inputs = extract_value(profile, "GET", target, "", "")
+        except (KeyError, TypeError, ValueError, ProfileError):
+            self.send_response_only(400)
+            self.end_headers()
+            return
+        detector = self.server.detector
+        flag = False
+        if not inputs["no_score"]:
+            scored = detector.score({"method": "GET", "target": inputs["model_target"], "body": ""})
+            flag = bool(scored["flags"][category])
+        event = event_record(profile["route"], {
+            "classification": [category] if flag else [], "disposition": "recommendation_only",
+            "source": "live_proxy", "signal_profile": profile["id"], "signal_category": category,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+        }, detector.contract["model_version"])
+        request_id = data.get("request_id")
+        if isinstance(request_id, str) and re.fullmatch(r"[a-f0-9]{32}", request_id):
+            event["request_id"] = request_id
+        if flag:
+            record_scored_incident(event)
+        emit(event)
+        self.send_response_only(403 if flag else 204)
+        self.send_header("X-Purple-Model-Version", detector.contract["model_version"])
+        self.end_headers()
+
     def do_POST(self):
+        if self.path == "/live-score" and getattr(self.server, "live", False):
+            self.live_score()
+            return
         if self.path not in ("/app-event", "/score-input", "/offline-score-input", "/score-json",
                              "/score-profile", "/flow-summary"):
             self.send_response_only(404)
@@ -558,7 +603,7 @@ class ScoringHandler(BaseHTTPRequestHandler):
 
 
 def main(command, args):
-    if command in ("serve", "serve-configured-profiles", "serve-ddos-lab", "serve-inert") and not args:
+    if command in ("serve", "serve-configured-profiles", "serve-ddos-lab", "serve-inert", "serve-live") and not args:
         with threadpool_limits(limits=1):
             profiles = []
             detector = None
@@ -590,6 +635,7 @@ def main(command, args):
                         os.environ.get("PURPLE_TEAM_DDOS_BUNDLE", "/ddos"))
                 server.ddos_hmac_secret = os.environ.get("PURPLE_TEAM_DDOS_HMAC_SECRET", "").encode("utf-8")
                 server.inert = command == "serve-inert"
+                server.live = command == "serve-live"
                 server.routes = configured_routes()
                 server.inert_route = os.environ.get("PURPLE_TEAM_IDS_INERT_ROUTE") or "/rest/products/search"
                 if server.inert and server.inert_route not in server.routes:
