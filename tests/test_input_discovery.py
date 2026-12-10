@@ -91,7 +91,7 @@ class InputDiscoveryTest(unittest.TestCase):
 
     def test_openapi_scoped_local_refs_sensitive_fields_and_unsupported_shapes(self):
         root = ROOT / "tests" / "fixtures" / "input-discovery"
-        report = discover_inputs(root, openapi="openapi-v3.yaml", route_scope=[
+        report = discover_inputs(root, openapi="sample-openapi.yaml", route_scope=[
             "/items/{item_id}", "/search", "/submit", "/private"])
         self.assertEqual(sorted((row["field"], row["input_type"]) for row in report["profiles"]),
                          sorted([("item_id", "path"), ("title", "json"),

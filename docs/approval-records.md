@@ -9,11 +9,11 @@ Use these records with the [agent walkthrough](../AGENTS.md) and [live commands]
 | Agent | The app repository and checked-out revision, `install-plan.json`, its `proposal_digest`, and the proposed file changes and gaps |
 | App owner | Their name and explicit approval of that digest and its exact file scope |
 
-Use the [install approval command](../README.md#approve-and-apply) to populate `install-approval.json` from the reviewed plan. The installer requires the original repository ID, target root, base revision, proposal digest, scope and a UTC timestamp within 24 hours.
+Use the [install approval command](local-setup.md#approve-and-apply) to fill `install-approval.json` from the reviewed plan. The installer checks the repository ID, app checkout path, Git commit, plan hash, approved files, and a UTC timestamp within 24 hours.
 
 ## Optional lab field approval
 
-Generate a discovery proposal from an owner-reviewed OpenAPI 3.x file or route manifest. For OpenAPI, supply each exact path with `--route-scope`. Run these commands from the app checkout using the installer's absolute path from the [install guide](../README.md#inspect-and-plan-for-your-own-app).
+Use an OpenAPI 3.x file or route list the owner has reviewed. For OpenAPI, pass each exact path with `--route-scope`. Run the commands from the app checkout with the installer's absolute path from the [setup guide](local-setup.md#inspect-and-plan-for-your-own-app).
 
 ```bash
 MSYS2_ARG_CONV_EXCL='--route-scope=' python -B "$installer" discover-inputs --project-root "$PWD" \
@@ -51,7 +51,7 @@ Add `--ids-input-profiles input-profiles.json` to the lab plan before asking the
 
 ## Live routing approval
 
-The agent prepares [`routing.json`](live-rollout.md#prepare-the-origin-and-approve-routing) and gives its SHA-256 to the owner. The routing record contains the app ID, stable origin container name, internal origin network, app port, trusted verifier key digest, and the exact approved routes. Each live route has a unique lowercase profile ID, an exact non-root GET path, one query field, `sqli` or `xss`, and a byte limit from 1 to 2,048.
+The agent prepares the routing file and gives its SHA-256 hash to the owner. The file identifies the app, its stable container name and internal network, the app port, the verifier key's hash, and the approved routes. Give each live route a unique lowercase profile ID, an exact GET path other than `/`, one query field, `sqli` or `xss`, and a byte limit from 1 to 2,048. [Routing file example](live-rollout.md#prepare-the-origin-and-approve-routing)
 
 The owner reviews the origin and proxy changes and supplies their operator ID and the approved file digest for `rollout configure`. An operator ID is a single identifier such as `alex-ops`. The owner separately approves the actual ingress cutover, pilot window, budgets and fallback. The signing key stays with the independent verifier and authorized operator. Give the agent its local path only when it needs to run a verification command.
 
@@ -59,7 +59,7 @@ The owner reviews the origin and proxy changes and supplies their operator ID an
 
 ### Independent verifier provides `pilot.json` and `pilot.sig`
 
-Use the identity shown by `rollout status`. The verifier checks the open finding and the app-specific pilot and labeled results for the enrolled route. `measurements_sha256` identifies the underlying measurement report. `issued_at` is a UTC Unix timestamp at most 24 hours old.
+Get the running image and revision from `rollout status`. The verifier reviews the open finding, the pilot, and the labeled test results for that route. Put the report's SHA-256 hash in `measurements_sha256`. Give the record an `issued_at` timestamp in UTC Unix seconds, at most 24 hours old.
 
 ```json
 {
@@ -85,7 +85,7 @@ The verifier [signs the exact bytes](live-rollout.md#approve-one-temporary-gate)
 
 ### Owner supplies `approval.json`
 
-The finding, profile and test IDs must match the signed pilot. Use the SHA-256 of `pilot.json` as `pilot_sha256`. Choose `deny` to return HTTP 503 for a scorable request on the active route during detector outage, or `forward` to keep forwarding it. Set `expires_at` to a UTC Unix timestamp up to 600 seconds after activation. A changed or renewed approval requires another explicit owner decision.
+Use the finding, profile, and test IDs from the signed pilot. Put the SHA-256 hash of `pilot.json` in `pilot_sha256`. If the detector goes down, `deny` returns HTTP 503 for requests the gate would score. `forward` lets those requests reach the app. Set `expires_at` to a UTC Unix timestamp up to 600 seconds after activation. Get approval again if the terms change or the gate needs to run longer.
 
 ```json
 {
@@ -103,7 +103,7 @@ Run `rollout enable` with both JSON files, the detached signature and the approv
 
 ## Gate retirement
 
-The owner approves the fix and deployment. The independent verifier supplies `retest.json` and `retest.sig` after the affected gate is switched to `monitor` and the same defensive test and ordinary-use control pass on the exact fixed image. Use the same finding, profile, test ID and recorded `approval_sha256`. Bind the report to the fixed image ID and full source revision. `release_evidence_sha256` identifies the reviewed release and test evidence.
+The owner approves the fix and deployment. Switch the affected gate to `monitor`, then have the independent verifier run the same security test and ordinary-use check on the exact fixed image. The verifier supplies `retest.json` and `retest.sig`. Use the same finding, profile, test ID, and `approval_sha256`. Record the fixed image ID, its full Git commit, and the hash of the reviewed release and test evidence in `release_evidence_sha256`.
 
 ```json
 {

@@ -32,7 +32,7 @@ class DdosFlowTests(unittest.TestCase):
             ddos_flow.project({**SUMMARY, "flows_per_window": 20.5})
 
     def test_catalog_model_scores_only_the_hand_authored_benign_control(self):
-        model = ddos_flow.FrozenDdosModel(ROOT / "catalog" / "models" / "flow" / "ddos-attempt-02")
+        model = ddos_flow.FrozenDdosModel(ROOT / "catalog" / "models" / "flow" / "synthetic-ddos")
         result = model.score(SUMMARY)
         self.assertFalse(result["alert"])
         self.assertEqual(result["model_version"], "pt-ddos-flow-logreg-synthetic-v1")

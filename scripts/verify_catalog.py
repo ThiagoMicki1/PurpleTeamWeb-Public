@@ -58,7 +58,7 @@ def verify_catalog(self_check=False):
         checks[f"http.{variant}"] = http_self_check(ROOT / "catalog" / "models" / "http" / variant)
     checks["cmdi-path.separate"] = cmdi_self_check(ROOT / "catalog" / "models" / "cmdi-path" / "separate")
     from ddos_flow import FrozenDdosModel
-    ddos = FrozenDdosModel(ROOT / "catalog" / "models" / "flow" / "ddos-attempt-02")
+    ddos = FrozenDdosModel(ROOT / "catalog" / "models" / "flow" / "synthetic-ddos")
     score = ddos.score({"packets_per_second": 100.0, "bytes_per_second": 50000.0,
                         "flows_per_window": 20.0, "distinct_source_count_bucket": 3.0,
                         "syn_fraction": 0.2, "udp_fraction": 0.1, "icmp_fraction": 0.0,

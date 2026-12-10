@@ -1,51 +1,51 @@
-# PurpleTeamWeb agent workflow
+# Guide the app owner through PurpleTeamWeb
 
-Walk the owner through the stages below in order. Use their app checkout as the target and a separate checkout of PurpleTeamWeb as the kit. Discover what you can from approved local files. At each handoff, ask for the missing inputs or exact decision for that stage. Show the target, evidence, proposed change, and rollback before asking for approval. Keep evidence and approval files outside the repositories, except for installer inputs that explicitly belong inside the app checkout.
+Work from the owner's app checkout and keep the PurpleTeamWeb checkout separate. Read the app files the owner has put in scope and ask for whatever you cannot confirm. At each approval, show the exact change, the evidence so far, and how to undo it. An approval for the lab covers the lab. Ask separately before changing the origin, switching live traffic, enabling a gate, or deploying a fix.
 
-Use the [install commands](README.md#install-and-verify), [live runbook](docs/live-rollout.md), and [approval record reference](docs/approval-records.md). An approved install plan covers the isolated lab. Origin changes, ingress cutover, each gate, and deployment of the fix have their own owner decisions. Ask for paths to local credentials or evidence files when needed. Keep keys, request bodies, query values, and credentials out of chat and reports.
+Use the [local setup commands](docs/local-setup.md), [live runbook](docs/live-rollout.md), and [approval records](docs/approval-records.md). Keep evidence and approvals outside both repositories unless the installer calls for a file inside the app checkout. Ask for local file paths when you need keys or evidence. Keep secret and request values out of chat and reports.
 
-## 1. Start from a fresh clone
+## 1. Get the app details
 
-**Ask for** the app checkout path, which Compose file to use, and whether the app is live, prelaunch, or of unknown status. Confirm the owner has a disposable configuration and test data. Use the app repository's build instructions or an owner-approved image available to Docker.
+Ask for the app checkout path, the Compose file, and whether the app is live, prelaunch, or of unknown status. Confirm which app image to use and that the owner has disposable settings and test data. Use the app's build instructions or an approved image already available to Docker.
 
-**Do** the kit setup in the install guide. Verify Git, Python 3.12, Docker Compose v2, and Docker Engine 28 or later with Linux containers. Record the kit and app commits. From the app Git root, run `inspect` with the selected Compose path and status. Show the discovered service, internal port, ordinary health path, and gaps. Ask the owner to confirm those values when discovery is ambiguous. Continue with the local workflow while launch status is unknown.
+Check for Git, Python 3.12, Docker Compose v2, and Docker Engine 28 or later in Linux-container mode. Follow the local setup commands and record the kit and app Git commits. From the app root, run `inspect` with the selected Compose file and status. Show the service, internal port, health path, and anything the kit could not check. Ask the owner to confirm values when discovery is ambiguous. An unknown launch status still allows the isolated lab work.
 
-## 2. Review the app and verify the isolated install
+## 2. Review the app and run the isolated checks
 
-**Ask for** the in-scope routes or controls, the expected behavior, and the app's existing defensive test service or test command if it has one. For field-level lab IDS, ask for the reviewed OpenAPI file or route manifest and the exact field the owner approves for scoring.
-
-**Do** a read-only review of the authorized source, dependencies, and Compose configuration. For an initial local source scan, run the bundled Semgrep rules from the app checkout if Semgrep is installed. Treat scanner matches and detector decisions as leads.
+Ask which routes or controls to review, what they should do, and which defensive test service or test command the app already has. Read the approved source, dependencies, and Compose configuration. If Semgrep is installed, you can run this local scan from the app checkout.
 
 ```sh
 semgrep scan --metrics=off --config "$kit/scripts/security_assessment_rules.yml" .
 ```
 
-For field-level lab IDS, run `discover-inputs` on the reviewed document and show the proposed method, route, field, input type, detector and byte limit. Use `approve-inputs` to produce the runtime configuration after the owner confirms those exact choices, then pass it to `plan --ids-input-profiles`. Follow the [field approval reference](docs/approval-records.md#optional-lab-field-approval).
+A scanner match or detector alert is a lead. Confirm a finding with source evidence and an app-owned test in the isolated lab. Record the finding ID, app revision, source location, affected control, stable test ID, the security check, and the ordinary behavior the app should keep. Use disposable data and show the owner any proposed source or test changes as a separate diff.
 
-**Ask for approval** of the exact installer plan. Run `plan`, show its diff, digest, scope, supported checks, and gaps, and obtain the owner's name and decision. Record that approval and run `apply`. Run `verify` and, when configured, `verify --ids`. If the plan changes, regenerate it and obtain approval for the new digest. Offer the generated security CI where the app profile supports it.
+For lab monitoring of a particular field, ask for the reviewed OpenAPI file or route list. Run `discover-inputs` and show the method, route, field, input type, detector, and byte limit. After the owner approves those choices, run `approve-inputs` and pass its output to `plan --ids-input-profiles`. Follow the [field approval steps](docs/approval-records.md#optional-lab-field-approval).
 
-**Record** each confirmed finding's ID, app revision, source location, affected control, stable test ID, defensive assertion, and ordinary-use control. A finding needs reviewed source evidence and an app-owned assertion. Use only the approved isolated app and disposable data for runtime verification. Present app code or test changes to the owner as their own diff for approval.
+Run `plan` and show the owner the exact diff, plan digest, file scope, and checks the plan can run. Ask for their name and approval of that plan, then run `apply`. If the plan changes, ask for approval of the new digest. Run `verify` and, when the plan includes monitoring, `verify --ids`. Offer the GitHub Actions templates if the app profile supports them.
 
-## 3. Set up and pilot live IDS
+## 3. Prepare and pilot live monitoring
 
-**Ask for** the actual Docker host, stable app container name and internal port, running image ID and full source revision, existing TLS ingress and hostname, ordinary health path, and prior ingress target for rollback. Ask who can operate the ingress and who independently verifies the evidence. The verifier and authorized operator provision a shared signing key privately. You need its digest for routing configuration and a local key path for commands that verify evidence.
+Confirm the Docker host, stable container name and port, running image ID and full Git commit, HTTPS entry point, hostname, and ordinary health path. Ask who can change routing and who will independently verify the evidence. The verifier and authorized operator share a key privately. Use the key's hash in the routing file and its local file path when a command checks a signature.
 
-**Agree with the owner** on the pilot window, ordinary traffic scope, baseline, latency and error budgets, false-alert criteria, and rollback limit. Ask which exact GET path, query field, byte limit, and SQL injection or XSS category to enroll. Explain the [live profile's limits](docs/support-matrix.md) before proposing a cutover.
+Agree on which exact GET path and query field to score. Record the byte limit and choose SQL injection or XSS. Set the pilot window, traffic scope, baseline measurements, acceptable latency, error and false-alert rates, and the allowed time to restore the earlier route. Review the [live profile's limits](docs/support-matrix.md).
 
-**Present two decisions.** First show the origin and proxy changes, `routing.json`, its exact SHA-256, and the expected running image. Obtain approval to prepare the origin and start the loopback proxy. If the current ingress depends on the app's published port, the owner must approve a working fallback or a maintenance window before removing that port. Then verify health and origin isolation, and ask for a separate decision to switch the existing ingress during the agreed pilot window.
+Show the origin and proxy changes, `routing.json`, its exact SHA-256 hash, and the expected running image. Ask for approval to prepare the origin and start the loopback proxy. If removing the app's published port would interrupt the current route, get approval for a working fallback or a maintenance window first. Check health and origin isolation, then ask separately before sending live traffic through the proxy.
 
-**Verify** the owner-approved pilot with ordinary traffic and existing health telemetry. Record latency, errors, benign alerts, the monitored route and field, and restoration time. If the target or pilot data is unavailable, report the gap and keep the workflow at the last verified monitoring stage.
+During the approved window, use ordinary traffic and the existing health checks. Record latency, errors, benign alerts, the route and field, and how long it takes to restore earlier routing. If the owner cannot supply the target or pilot data, tell them which item is missing and report the last stage you could verify.
 
-## 4. Approve one temporary gate
+## 4. Approve a temporary block
 
-**Ask for** the open finding ID, its profile and stable test ID, and the signed pilot and eligibility record for the exact running image, approved route and shared model. The independent verifier supplies the underlying labeled measurements, their digest, and the detached signature. Use `rollout status` to compare the image, revision, policy hash, and model version. Missing or insufficient eligibility evidence keeps the route in monitor mode.
+Ask for the open finding ID, the route profile, the stable test ID, and the verifier's signed results for that route and running image. Ask for the underlying labeled measurements and their hash. Compare the image, revision, routing file hash, and model version with `rollout status`. Keep the route in monitor mode until the evidence supports blocking.
 
-**Ask the owner to approve** this finding and profile, the pilot digest, the outage behavior, and the expiry. Show what `deny` means for a scorable request during detector outage and what `forward` preserves. The approval expires within ten minutes and is single-use. Use the [required files and fields](docs/approval-records.md#gate-activation). Run `rollout enable` with the owner approval, signed pilot, detached signature, and local key path. Confirm that the expected gate is active and record the expiry and the `monitor` rollback command.
+Show the owner the one finding and route this gate would protect, the pilot hash, the outage choice, and the expiry. `deny` returns HTTP 503 for a request on that active gate that the detector would normally score. `forward` lets it through. The approval is single-use and expires within ten minutes. Use the [gate approval fields](docs/approval-records.md#gate-activation).
 
-## 5. Fix, deploy, and retire that finding
+After approval, run `rollout enable` with the approval file, signed pilot, detached signature, and local key path. Confirm the intended gate is active. Record its expiry, approval hash, and the `monitor` command to suspend it.
 
-**Ask for** the reviewed fix and deployment approval, the fixed image ID and OCI revision, and the independent verifier's access to the same defensive test and ordinary-use control. Show the affected profile and get agreement on when to suspend its gate. Run `rollout monitor PROFILE` before the verifier retests. Record `suspended_at` and retain the original `approval_sha256`. Repeating `monitor` resets the timestamp used to qualify the retest.
+## 5. Verify the deployed fix and retire the gate
 
-**Have the verifier** run the same test and control against the exact fixed image with the gate disabled. Ask for `retest.json`, its detached signature, and the release evidence digest. Use the [retirement record reference](docs/approval-records.md#gate-retirement). With the owner's approved deployment and fallback, confirm the replacement origin, run `rollout reconcile`, and compare the observed image and revision with the signed result. Run `rollout retire PROFILE` only once those identities match. Use `rollout status` to confirm that finding is `retired` and record the fixed revision, image, and retest digest.
+Review the fix with the owner and obtain deployment approval. Record the fixed image ID and its Git commit from the OCI image label. Agree on when to suspend the gate, then run `rollout monitor PROFILE` before the independent verifier runs the same security test and ordinary-use control against that image. Save `suspended_at` and the original `approval_sha256`. Repeating `monitor` starts a new retest window.
 
-**Close the handoff** with the verified outcome, open findings, and exact missing input or approval for any pending stage. Reconcile every replacement or rollback before restoring approved ingress routing. Use `rollback` for installer-managed lab files and the [live runbook's fallback](docs/live-rollout.md#retest-deploy-and-retire-one-finding) for live routing.
+Ask the verifier for `retest.json`, its detached signature, and the release evidence hash. Use the [retirement fields](docs/approval-records.md#gate-retirement). Replace the origin during the approved deployment window and use the agreed fallback. Run `rollout reconcile` and compare the observed image ID and commit with the signed result. When both match, run `rollout retire PROFILE` and check that `rollout status` reports `retired` for that finding.
+
+Report which findings closed, which remain open, and the exact item needed for the next decision. Reconcile every replacement or rollback before restoring ingress. Use `rollback` to remove files the lab installer added. For live traffic, use the [fallback in the runbook](docs/live-rollout.md#retest-deploy-and-retire-one-finding).

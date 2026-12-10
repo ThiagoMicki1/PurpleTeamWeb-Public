@@ -68,7 +68,7 @@
   "reviewed_fixture_files": [
     {
       "path": "catalog/catalog.json",
-      "sha256": "8d32550ed92c672eaa10487636f4043fe6ab1d76287e8dbd4a28189cc156891c"
+      "sha256": "9226150dc52f7506dc09c148bde40ee4852b7deb0b8843f7f65ec41a04808f31"
     },
     {
       "path": "catalog/models/cmdi-path/separate/contract.json",
@@ -92,7 +92,7 @@
     },
     {
       "path": "lab/protection/ids.py",
-      "sha256": "9026d35e0621d7a71414187a7386d4983c810fab981adbfbdd16a52de5232a03"
+      "sha256": "02c4701a779b191f15d700794628b87b5dcfc7394a4e0b69702d20510f99b5ad"
     },
     {
       "path": "lab/protection/offline_profile_fixture.py",
@@ -119,8 +119,8 @@
       "sha256": "858589afac150a43f8fdec5a3567b7961b07b3efd3209604ae6868b3e144e3d4"
     },
     {
-      "path": "tests/test_phase2_app_events.py",
-      "sha256": "d9ceaba27106cb2dbde55247049272545346dbfd7f3278b89e0330bf40ec85ec"
+      "path": "tests/test_signed_app_events.py",
+      "sha256": "bf342e9c9e509199bf990f79b97111958186ae597e0e2d649f5b2f21cfdf92d2"
     },
     {
       "path": "tests/test_secure_ci_policy.py",

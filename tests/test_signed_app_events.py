@@ -42,7 +42,7 @@ def signed_event(**changes):
     return body, signature
 
 
-class Phase2AppEventTest(unittest.TestCase):
+class SignedAppEventTests(unittest.TestCase):
     def test_fixed_route_serves_frozen_detector_in_monitor_mode(self):
         with (patch.dict(os.environ, {"PURPLE_TEAM_IDS_ROUTES": '["/health"]',
                                      "PURPLE_TEAM_HTTP_MODEL": "shared"}),
@@ -125,7 +125,7 @@ class Phase2AppEventTest(unittest.TestCase):
                     server.server_close()
                     thread.join(timeout=3)
 
-    def test_phase3_events_are_scoped_redacted_and_revision_bound(self):
+    def test_events_keep_the_approved_scope_and_revision_without_raw_data(self):
         specs = [
             {
                 "category": "csrf", "route": "/profile", "operation": "profile.update",

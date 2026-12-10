@@ -1,4 +1,4 @@
-"""Versioned offline scoring for the fresh CMDi/path-traversal extension."""
+"""Score command injection and path traversal inputs with a trusted local model."""
 
 import hashlib
 import json
@@ -81,7 +81,7 @@ class Detector:
             if set(priors) != set(FAMILIES) or any(
                     not np.isfinite(value) or not 0 <= value <= 1 for value in priors.values()):
                 raise ValueError("Invalid extension baseline priors")
-        # The bundle is trusted local output; joblib can execute code during deserialization.
+        # Loading a joblib file can run code. Use model files from a trusted source.
         self.objects = {name: joblib.load(bundle / name) for name in expected}
 
     def probabilities(self, texts):

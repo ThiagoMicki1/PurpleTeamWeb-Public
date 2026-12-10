@@ -468,7 +468,7 @@ class ScoringHandler(BaseHTTPRequestHandler):
                 router = getattr(self.server, "sqli_router", None)
                 if router is None:
                     raise ValueError("Frozen SQLi router is not available")
-                # Preserve the original request body for model A and mimic the HTTP header's Latin-1 view for model B.
+                # The JSON scorer needs the original body. The alternate scorer reads it as a Latin-1 HTTP header value.
                 model_b_input = event["body"].encode("utf-8").decode("latin-1")
                 scored, metadata = router.score("wordpress_json_title", event["method"],
                                                 event["target"], event["body"], model_b_input)

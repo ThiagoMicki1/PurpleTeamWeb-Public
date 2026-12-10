@@ -1,4 +1,4 @@
-"""Operate the opt-in Compose monitor and its finding-scoped gate state."""
+"""Set up live monitoring and manage temporary blocks on approved app routes."""
 
 import argparse
 from contextlib import contextmanager
@@ -266,24 +266,24 @@ def operate(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--state-dir", type=Path, required=True)
+    parser.add_argument("--state-dir", type=Path, required=True, help="Folder that holds the live settings and gate records")
     actions = parser.add_subparsers(dest="action", required=True)
-    configure = actions.add_parser("configure")
-    configure.add_argument("--config", type=Path, required=True)
-    configure.add_argument("--approved-sha256", required=True)
-    configure.add_argument("--owner", required=True)
-    actions.add_parser("status")
-    actions.add_parser("reconcile")
-    monitor = actions.add_parser("monitor")
-    monitor.add_argument("profile")
-    enable = actions.add_parser("enable")
-    enable.add_argument("--approval", type=Path, required=True)
-    retest = actions.add_parser("retire")
-    retest.add_argument("profile")
+    configure = actions.add_parser("configure", help="Save the routing settings approved by the owner")
+    configure.add_argument("--config", type=Path, required=True, help="Routing settings in JSON")
+    configure.add_argument("--approved-sha256", required=True, help="Hash of the exact file the owner approved")
+    configure.add_argument("--owner", required=True, help="ID of the owner who approved routing")
+    actions.add_parser("status", help="Show the last checked app image and the state of each gate")
+    actions.add_parser("reconcile", help="Check the running app after a deployment or rollback")
+    monitor = actions.add_parser("monitor", help="Suspend blocking on one approved route")
+    monitor.add_argument("profile", help="ID of the route to switch to monitoring")
+    enable = actions.add_parser("enable", help="Turn on one approved temporary block")
+    enable.add_argument("--approval", type=Path, required=True, help="Owner's gate approval file")
+    retest = actions.add_parser("retire", help="Retire one gate after a verified fix is deployed")
+    retest.add_argument("profile", help="ID of the route whose gate you want to retire")
     for command in (enable, retest):
-        command.add_argument("--evidence", type=Path, required=True)
-        command.add_argument("--signature", type=Path, required=True)
-        command.add_argument("--key", type=Path, required=True)
+        command.add_argument("--evidence", type=Path, required=True, help="Pilot or retest JSON from the verifier")
+        command.add_argument("--signature", type=Path, required=True, help="Signature file for that exact JSON")
+        command.add_argument("--key", type=Path, required=True, help="Local file with the approved verifier key")
     args = parser.parse_args()
     try:
         state = operate(args)

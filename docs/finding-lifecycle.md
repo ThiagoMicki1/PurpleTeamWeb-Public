@@ -1,13 +1,9 @@
 # Finding lifecycle
 
-The fixture lifecycle in `lab/protection/finding_lifecycle.py` keeps each finding tied to one app revision, defensive test, owner approval, release, and image digest:
+The lab tracks each finding with its app commit, test, owner approval, software release, and image hash. It starts with source evidence, a test of the security behavior, an ordinary-use check, and a hash of the evidence. The lab starts routing in monitor mode after checking the signed source information. A gate can cover one finding for up to ten minutes with explicit approval.
 
-`open → assessed → confirmed → routed → gated → fixed → released → staged → retested → retired → monitoring`
+After a fix, rerun the same test on the new commit. The release evidence identifies the source commit, release record, image manifest, and software bill of materials (SBOM). Stage that exact image on an internal network with no published ports. Suspend the gate before an independent verifier runs the same test. If the test fails, is too old, names the wrong image, or ran while the gate was active, keep the finding open.
 
-Assessment requires reviewed source evidence, a defensive assertion, ordinary-use control, and a digest. Routing requires signed source metadata and monitor mode. A gate is limited to an isolated lab, one finding ID, one explicit approval ID, and at most ten minutes.
+A passing retest retires only the approved finding's gate. The lab continues monitoring and keeps redacted evidence. The [lifecycle tests](../tests/test_finding_lifecycle.py) verify the sequence, including what happens when a retest fails.
 
-After a fix, the same regression must pass on the new app revision. Hosted release evidence must identify the exact source, release record, image manifest, and registered SBOM. Staging must use that image in an internal network with no published ports. The independent retest must use the same test identity after manual gate disable. A failed, stale, mismatched, or gate-active retest leaves the finding open. Retirement is scoped to the approved finding, and monitoring retains redacted evidence only.
-
-`tests/test_finding_lifecycle.py` exercises the full chain and verifies that a failed retest preserves the staged finding. Use the [agent workflow](../AGENTS.md) to record and verify findings in your own app checkout.
-
-The [live runbook](live-rollout.md) describes target-specific approval, suspension to monitoring, signed independent retests, and retirement checked against the currently running Docker image.
+Use the [agent guide](../AGENTS.md) to track findings in your own app. The [live runbook](live-rollout.md) explains how to retire a live gate after checking the signed retest against the Docker image that's actually running.

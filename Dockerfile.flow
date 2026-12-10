@@ -3,15 +3,15 @@ RUN apk upgrade --no-cache && apk add --no-cache --virtual .build-deps build-bas
 WORKDIR /app
 COPY requirements-detector.txt /app/requirements.txt
 RUN pip install --no-cache-dir --disable-pip-version-check -r /app/requirements.txt && apk del .build-deps
-# shortcut: Python sqlite3 is disabled, restore sqlite-libs when an integration needs it.
+# shortcut: restore sqlite-libs and Python's sqlite3 module before adding SQLite support.
 RUN apk add --no-cache libgomp libstdc++ && apk del .python-rundeps && apk add --no-cache --virtual .python-runtime-deps libbz2 libffi libssl3 xz-libs zlib libgomp libstdc++ ca-certificates-bundle && rm -f /usr/local/lib/python3.12/lib-dynload/_sqlite3.cpython-312-x86_64-linux-musl.so
 COPY scripts/offline_detector.py /app/scripts/
 COPY lab/protection/runtime.py lab/protection/ids.py lab/protection/input_profiles.py lab/protection/ddos_flow.py /app/lab/protection/
 COPY lab/ddos_flow/proxy.py lab/ddos_flow/gate_operator.py /app/lab/ddos_flow/
 COPY catalog/catalog.json /catalog/catalog.json
-COPY catalog/models/flow/ddos-attempt-02 /catalog/models/flow/ddos-attempt-02
+COPY catalog/models/flow/synthetic-ddos /catalog/models/flow/synthetic-ddos
 COPY catalog/catalog.json /app/catalog/catalog.json
-COPY catalog/models/flow/ddos-attempt-02 /app/catalog/models/flow/ddos-attempt-02
+COPY catalog/models/flow/synthetic-ddos /app/catalog/models/flow/synthetic-ddos
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PYTHONPATH=/app/scripts:/app/lab/protection
 
 USER 65532:65532

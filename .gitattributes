@@ -1,2 +1,2 @@
-# Keep hashes embedded in the frozen catalog stable across checkouts.
+# Keep file bytes identical across checkouts so the model hashes still match.
 * -text

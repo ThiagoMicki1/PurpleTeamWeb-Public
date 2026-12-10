@@ -11,7 +11,7 @@
 !catalog/models/cmdi-path/
 !catalog/models/cmdi-path/separate/
 !catalog/models/flow/
-!catalog/models/flow/ddos-attempt-02/
+!catalog/models/flow/synthetic-ddos/
 !scripts/
 !scripts/offline_detector.py
 !scripts/offline_cmdi_lfi_detector.py

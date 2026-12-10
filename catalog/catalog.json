@@ -51,7 +51,7 @@
       "preprocessor": "tfidf.joblib",
       "preprocessor_sha256": "3d5d0223845fc07b0529c44938d4870c7456cbe7437ee17c087216d9f6672e65",
       "runtime_files": {
-        "scripts/offline_cmdi_lfi_detector.py": "20a22fe1a5b402e01369b995bf9003cfd3f981f15a6008f61bcbefe499e7815c"
+        "scripts/offline_cmdi_lfi_detector.py": "8964a550276fa57a16d95b2f901fa7c406d9668b7bd5153413040a7d7ca586c2"
       },
       "selectable": true,
       "thresholds": {
@@ -61,7 +61,7 @@
     },
     "flow.ddos-attempt-02": {
       "artifact_paths": {
-        "model.joblib": "models/flow/ddos-attempt-02/model.joblib"
+        "model.joblib": "models/flow/synthetic-ddos/model.joblib"
       },
       "categories": [
         "ddos"
@@ -69,7 +69,7 @@
       "compatible_profiles": [
         "trusted signed flow summaries"
       ],
-      "config_path": "models/flow/ddos-attempt-02/config.json",
+      "config_path": "models/flow/synthetic-ddos/config.json",
       "config_sha256": "42e03292f8401e11983b1f3a8df16f4638e76780dd371b29e30789e733722c5f",
       "evidence": {
         "acceptance": "passed controlled synthetic attempt-02 lab gates",
@@ -106,7 +106,7 @@
         "lab/ddos_flow/gate_operator.py": "0e93224834c576d9d71f82ce8953689da92477baa8fa1675ffa4a77a5c8aab63",
         "lab/ddos_flow/proxy.py": "577e4fe0e80a9db55c85acc3d6d46b3384792d71559debc9805163786b30c111",
         "lab/protection/ddos_flow.py": "98d4947264ba35f2c175ab10ff591d65f5be7727e8c6528a5781043b076af520",
-        "lab/protection/ids.py": "9026d35e0621d7a71414187a7386d4983c810fab981adbfbdd16a52de5232a03",
+        "lab/protection/ids.py": "02c4701a779b191f15d700794628b87b5dcfc7394a4e0b69702d20510f99b5ad",
         "lab/protection/runtime.py": "cf2bde5506b8488e57da40d70e7251ced19b8b7403fc8b3a831df5dc4f92572d"
       },
       "selectable": true,
@@ -163,10 +163,10 @@
       "preprocessor": "tfidf.joblib",
       "preprocessor_sha256": "bd9ec5824b779b263e4b6ac17891ef64e9b43a86063abc1c04a8fffe145180cd",
       "runtime_files": {
-        "lab/protection/ids.py": "9026d35e0621d7a71414187a7386d4983c810fab981adbfbdd16a52de5232a03",
+        "lab/protection/ids.py": "02c4701a779b191f15d700794628b87b5dcfc7394a4e0b69702d20510f99b5ad",
         "lab/protection/input_profiles.py": "63b614369ddd8d2e3e833bd1be03846e5e62001f68552958dfc5c0f70c59f93d",
         "lab/protection/runtime.py": "cf2bde5506b8488e57da40d70e7251ced19b8b7403fc8b3a831df5dc4f92572d",
-        "scripts/offline_detector.py": "683e282c5f34b2419279eafaa61aea193ea79865b9d30c383317cf5fb3e4bf68"
+        "scripts/offline_detector.py": "d368ee8d1d32172d97828baab32deb5b937bf28b5f7c07d60bd2a53961a5f750"
       },
       "selectable": true,
       "thresholds": {
@@ -221,10 +221,10 @@
       "preprocessor": "tfidf.joblib",
       "preprocessor_sha256": "bd9ec5824b779b263e4b6ac17891ef64e9b43a86063abc1c04a8fffe145180cd",
       "runtime_files": {
-        "lab/protection/ids.py": "9026d35e0621d7a71414187a7386d4983c810fab981adbfbdd16a52de5232a03",
+        "lab/protection/ids.py": "02c4701a779b191f15d700794628b87b5dcfc7394a4e0b69702d20510f99b5ad",
         "lab/protection/input_profiles.py": "63b614369ddd8d2e3e833bd1be03846e5e62001f68552958dfc5c0f70c59f93d",
         "lab/protection/runtime.py": "cf2bde5506b8488e57da40d70e7251ced19b8b7403fc8b3a831df5dc4f92572d",
-        "scripts/offline_detector.py": "683e282c5f34b2419279eafaa61aea193ea79865b9d30c383317cf5fb3e4bf68"
+        "scripts/offline_detector.py": "d368ee8d1d32172d97828baab32deb5b937bf28b5f7c07d60bd2a53961a5f750"
       },
       "selectable": true,
       "thresholds": {

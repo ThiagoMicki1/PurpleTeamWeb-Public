@@ -11,7 +11,7 @@ services:
       PURPLE_TEAM_DDOS_HMAC_SECRET: ${PURPLE_TEAM_DDOS_HMAC_SECRET:?set a fresh per-run signing secret}
     volumes:
       - ids-state:/state
-      - "${PURPLE_TEAM_DDOS_BUNDLE_DIR:-../../catalog/models/flow/ddos-attempt-02}:/ddos:ro"
+      - "${PURPLE_TEAM_DDOS_BUNDLE_DIR:-../../catalog/models/flow/synthetic-ddos}:/ddos:ro"
     ports:
       - "127.0.0.1:9001:9000"
     networks: [internal]
@@ -38,7 +38,7 @@ services:
     volumes:
       - ./proxy.py:/lab/proxy.py:ro
       - ./gate_operator.py:/lab/gate_operator.py:ro
-      - "${PURPLE_TEAM_DDOS_BUNDLE_DIR:-../../catalog/models/flow/ddos-attempt-02}:/ddos:ro"
+      - "${PURPLE_TEAM_DDOS_BUNDLE_DIR:-../../catalog/models/flow/synthetic-ddos}:/ddos:ro"
       - ../../catalog/catalog.json:/catalog/catalog.json:ro
       - ids-state:/state:ro
       - gate-state:/gate

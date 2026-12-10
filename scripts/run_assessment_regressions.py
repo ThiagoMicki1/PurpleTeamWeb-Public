@@ -22,7 +22,7 @@ TEST_FILES = (
     "test_input_discovery.py",
     "test_secure_ci_onboard.py",
     "test_secure_ci_policy.py",
-    "test_phase2_app_events.py",
+    "test_signed_app_events.py",
     "test_ddos_flow.py",
     "test_finding_lifecycle.py",
     "test_live_rollout.py",

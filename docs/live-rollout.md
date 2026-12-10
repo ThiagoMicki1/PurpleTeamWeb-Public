@@ -1,14 +1,14 @@
 # Live IDS and temporary gates
 
-Use this profile after completing the [isolated app checks](../README.md#install-and-verify). It adds a loopback HTTP proxy on the same Docker host as your existing TLS ingress. The first supported topology is one Compose app container, one dedicated internal origin bridge, and one shared SQL injection and XSS detector. Each monitored route is an exact GET path with one owner-approved query field. Other requests keep their original method, URI, and body and go straight to the app.
+Start after your app passes the [isolated checks](local-setup.md). Run the proxy on the same Docker host as your existing HTTPS entry point. It listens on the host's loopback interface. This setup supports one Compose app, one dedicated internal network for the app, and the shared SQL injection and XSS detector. For each exact GET path you enroll, choose one query field for the detector to score. The proxy passes other requests straight to the app with their method, URL, and body intact.
 
-For an agent-led setup, follow the [agent walkthrough](../AGENTS.md). The [approval record reference](approval-records.md) contains copyable JSON for gate activation and retirement.
+If you're working with a coding agent, give it the [walkthrough](../AGENTS.md). Use the [approval examples](approval-records.md) when preparing a block or retiring one.
 
 ## Prepare the origin and approve routing
 
 1. Keep the app on its normal dependency networks. Connect its app service to a dedicated Docker bridge created with `docker network create --internal purpleteam-origin`. Add it as an external network in the app's Compose configuration and assign the app service the alias `purple-origin`. Remove app port publication from the approved deployment configuration. Keep TLS and the external hostname on the existing ingress.
-2. Build the app from its reviewed commit with the OCI image label `org.opencontainers.image.revision` set to the full Git commit. Record the exact image ID approved for release. Identify the stable Compose container name and the existing ordinary health route. The installer verifies that the origin is running on the approved bridge, that its alias is unique there, and that its container publishes no ports. Verify all other origin access paths in the actual deployment.
-3. Have the independent verifier generate a random key of at least 32 bytes. Provision the same key privately to the verifier and the operator. Record its SHA-256 in the routing configuration. Store the key and evidence outside the clone and outside the proxy's mounted state directory.
+2. Build the app from the reviewed commit. Set the OCI image label `org.opencontainers.image.revision` to the full Git commit and record the approved image ID. Note the stable container name and the health path you already use. The tool checks that the app runs on the approved internal network, that its alias is unique there, and that it publishes no ports. Review any other ways to reach the app in your deployment.
+3. Ask the verifier to generate a random key of at least 32 bytes and share it privately with the authorized operator. Put its SHA-256 hash in the routing file. Keep the key and evidence in a folder outside the clone and the proxy's mounted state folder.
 
 If the ingress currently uses the app's published port, agree on a fallback that still works after that port is removed, or schedule an owner-approved interruption. The app must be running without published ports before `rollout configure` will accept it.
 
@@ -27,7 +27,7 @@ Create a routing record such as `routing.json`. Substitute the app's actual iden
 }
 ```
 
-From the kit root on the Docker host, give the owner the configuration and its SHA-256 for review. Keep the state directory on the Docker host with operator-only write access and read access for the NGINX worker. Use a protected directory outside the repositories.
+Give the owner the configuration and its SHA-256 hash to review. On the Docker host, choose a state directory outside both repositories. Let the operator write there and let the NGINX worker read it. Run these commands from the kit root with the approved settings.
 
 ```bash
 kit="$PWD"
@@ -49,9 +49,11 @@ live up -d --wait
 curl --fail --silent http://127.0.0.1:8090/health
 ```
 
-Use the same values as in the approved record. The two source builds apply current Alpine upgrades on top of their pinned bases. Record and scan the exact built images before the pilot. Connect the existing TLS ingress to the loopback proxy only after checking health, route boundaries, and rollback approval. Configure the ingress to set the approved app host and overwrite client-supplied forwarding headers. Check the baseline and then monitor ordinary authorized traffic in the agreed pilot window. Record workload and counts, latency and HTTP error budgets, benign false alerts, and time to restore the prior route. Live approval belongs to the app owner.
+The builds apply current Alpine updates to the pinned base images. Record and scan the images you built before the pilot. Check health, the monitored routes, and the approved fallback before pointing the HTTPS entry point at the loopback proxy. Set the approved app hostname at the entry point and overwrite forwarding headers sent by the client.
 
-The proxy logs redacted route-profile IDs, findings, outcomes, latency and HTTP status. The detector records model version and classification. Use `live logs proxy detector` to review decisions. List or manage detector incidents with the existing operator commands. For example, run `live exec detector python -B /app/lab/protection/ids.py list`, or replace `list` with `acknowledge`, `investigate`, `document`, or `close` followed by the incident ID. The scoring network and origin are separate. Readiness and evidence for your app come from your approved pilot.
+Measure the baseline, then observe ordinary authorized traffic during the approved pilot. Record what ran and how many requests it included. Compare latency, HTTP errors, and alerts on benign requests with your agreed limits. Record how long it takes to restore the previous route.
+
+The proxy log shows the route profile, finding ID, action taken, response time, and HTTP status. The detector records which model ran and what it reported. Use `live logs proxy detector` to read these redacted records. To list incidents, run `live exec detector python -B /app/lab/protection/ids.py list`. To update one, replace `list` with `acknowledge`, `investigate`, `document`, or `close` and its incident ID. The detector and app run on separate networks.
 
 ## Approve one temporary gate
 
@@ -79,7 +81,7 @@ rollout enable --approval /path/to/approval.json --evidence /path/to/pilot.json 
   --signature /path/to/pilot.sig --key /path/to/trusted-verifier.key
 ```
 
-A flagged, eligible request on that exact profile can receive HTTP 403 only during the approval window. Missing, repeated and oversized field values are outside the scoring scope and forward. Detector outages forward traffic in monitoring. An active enrolled gate with `outage` set to `deny` returns HTTP 503 for a scorable request during an outage. Other traffic continues to forward. The proxy correlates its decision with the redacted detector event by request ID.
+During the approval window, an active gate can return HTTP 403 when the detector flags a request on the approved route. The proxy forwards requests with missing, repeated, or oversized field values. In monitor mode it also forwards requests during a detector outage. During an outage, a gate set to `deny` returns HTTP 503 only for requests it would normally score. Look up the request ID in both logs to see the detector's result and the proxy's action.
 
 ## Retest, deploy, and retire one finding
 
@@ -93,6 +95,8 @@ rollout retire product-search --evidence /path/to/retest.json \
 rollout status
 ```
 
-Retirement applies to that finding only. Deployment reconciliation returns gates approved for a different image to monitoring until qualified again. Rolling back to the original affected image invalidates the retirement record and restores its unexpired original approval. An expired approval stays in monitoring. Use `rollout monitor PROFILE` for immediate suspension, or restore the approved prior ingress route and verify health if the proxy itself fails. Stop the added services with `live down` after restoring routing. This retains incident storage and the control state.
+Retirement ends the block for that finding. When you check a new deployment, gates approved for a different image return to monitoring until they qualify again. A rollback to the original affected image reopens the finding and restores the original gate if its approval is still valid. An expired approval leaves the gate in monitor mode.
 
-This profile was rehearsed with a disposable app and ordinary traffic. The capstone's Phase 5 exit still requires an independent operator and the owner's approved production observation window. [NGINX JavaScript module reference](https://nginx.org/en/docs/http/ngx_http_js_module.html)
+To suspend a block now, run `rollout monitor PROFILE`. If the proxy fails, switch back to the approved earlier route and check the app's health. Once routing works again, stop the added services with `live down`. The incident and control records are still available.
+
+We rehearsed this setup with a disposable app and ordinary traffic. The capstone's live rollout milestone also calls for an independent operator and a production observation window approved by the owner. [NGINX JavaScript module reference](https://nginx.org/en/docs/http/ngx_http_js_module.html)
